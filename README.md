@@ -1,64 +1,356 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400"></a></p>
+# SafetyFirst - Insurance Management System
 
 <p align="center">
-<a href="https://travis-ci.org/laravel/framework"><img src="https://travis-ci.org/laravel/framework.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
+  <img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400">
 </p>
 
-## About Laravel
+<p align="center">
+  <img src="https://img.shields.io/badge/PHP-8.0.2+-777BB4?style=flat-square&logo=php&logoColor=white" alt="PHP Version">
+  <img src="https://img.shields.io/badge/Laravel-9.x-FF2D20?style=flat-square&logo=laravel&logoColor=white" alt="Laravel Version">
+  <img src="https://img.shields.io/badge/MySQL-8.0+-4479A1?style=flat-square&logo=mysql&logoColor=white" alt="MySQL">
+  <img src="https://img.shields.io/badge/License-MIT-green?style=flat-square" alt="License">
+</p>
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## 📋 About SafetyFirst
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+SafetyFirst is a comprehensive **Insurance Management System** built with Laravel. It provides a complete solution for managing insurance policies, claims, customers, and agents.
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+### Key Features
 
-## Learning Laravel
+- 🔐 **User Authentication** - Secure login with Two-Factor Authentication (2FA)
+- 📄 **Policy Management** - Create and manage various insurance policies
+- 📝 **Claims Processing** - Handle insurance claims with document uploads
+- 👥 **Customer Management** - Manage customer profiles and records
+- 🏢 **Agent Management** - Track agents and their activities
+- 💳 **Payment Integration** - PayPal and Stripe payment gateways
+- 📊 **Reports & Exports** - Generate PDF reports and Excel exports
+- 📧 **Email & SMS Notifications** - Twilio SMS and PHPMailer integration
+- 🔒 **Role-Based Access Control** - Spatie permissions for user roles
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+---
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains over 2000 video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+## 🛠️ Tech Stack
 
-## Laravel Sponsors
+| Technology | Version |
+|------------|---------|
+| PHP | ^8.0.2 |
+| Laravel | ^9.11 |
+| MySQL | 8.0+ |
+| Node.js | 16+ |
+| Composer | 2.x |
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the Laravel [Patreon page](https://patreon.com/taylorotwell).
+---
 
-### Premium Partners
+## 🚀 Installation Guide
 
-- **[Vehikl](https://vehikl.com/)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Cubet Techno Labs](https://cubettech.com)**
-- **[Cyber-Duck](https://cyber-duck.co.uk)**
-- **[Many](https://www.many.co.uk)**
-- **[Webdock, Fast VPS Hosting](https://www.webdock.io/en)**
-- **[DevSquad](https://devsquad.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel/)**
-- **[OP.GG](https://op.gg)**
-- **[WebReinvent](https://webreinvent.com/?utm_source=laravel&utm_medium=github&utm_campaign=patreon-sponsors)**
-- **[Lendio](https://lendio.com)**
+### Prerequisites
 
-## Contributing
+Before you begin, ensure you have the following installed:
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+#### For macOS:
+- PHP 8.0.2+
+- Composer
+- MySQL 8.0+
+- Node.js & NPM
+- Homebrew (recommended)
 
-## Code of Conduct
+#### For Windows:
+- PHP 8.0.2+ (via XAMPP/WAMP/Laragon)
+- Composer
+- MySQL 8.0+
+- Node.js & NPM
+- Git Bash (recommended)
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+---
 
-## Security Vulnerabilities
+### Step 1: Clone the Repository
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+```bash
+git clone <repository-url>
+cd SafetyFirst-main
+```
 
-## License
+---
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+### Step 2: Install PHP Dependencies
+
+```bash
+composer install
+```
+
+If you encounter any issues, try:
+```bash
+composer update
+```
+
+---
+
+### Step 3: Environment Setup
+
+Copy the example environment file:
+
+**macOS/Linux:**
+```bash
+cp .env.example .env
+```
+
+**Windows (Command Prompt):**
+```cmd
+copy .env.example .env
+```
+
+**Windows (PowerShell):**
+```powershell
+Copy-Item .env.example .env
+```
+
+---
+
+### Step 4: Generate Application Key
+
+```bash
+php artisan key:generate
+```
+
+---
+
+### Step 5: Database Setup
+
+#### Start MySQL Service
+
+**macOS (Homebrew):**
+```bash
+brew services start mysql
+```
+or
+```bash
+mysql.server start
+```
+
+**Windows (XAMPP):**
+- Open XAMPP Control Panel
+- Click "Start" next to MySQL
+
+**Windows (Command Line):**
+```cmd
+net start mysql
+```
+
+#### Create Database
+
+**macOS/Linux:**
+```bash
+mysql -u root -p
+```
+
+**Then run:**
+```sql
+CREATE DATABASE safetyfirst;
+EXIT;
+```
+
+#### Configure `.env` File
+
+Open `.env` and update database settings:
+
+```env
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=safetyfirst
+DB_USERNAME=root
+DB_PASSWORD=your_password
+```
+
+---
+
+### Step 6: Run Migrations
+
+```bash
+php artisan migrate
+```
+
+To seed the database with sample data:
+```bash
+php artisan db:seed
+```
+
+Or run both together:
+```bash
+php artisan migrate --seed
+```
+
+---
+
+### Step 7: Install Frontend Dependencies
+
+```bash
+npm install
+```
+
+Compile assets for development:
+```bash
+npm run dev
+```
+
+For production:
+```bash
+npm run production
+```
+
+---
+
+### Step 8: Start the Development Server
+
+```bash
+php artisan serve
+```
+
+The application will be available at: **http://127.0.0.1:8000**
+
+---
+
+## 📝 Quick Start Commands
+
+### macOS Complete Setup
+```bash
+# Install dependencies
+composer install
+npm install
+
+# Setup environment
+cp .env.example .env
+php artisan key:generate
+
+# Start MySQL
+brew services start mysql
+
+# Setup database
+php artisan migrate --seed
+
+# Start server
+php artisan serve
+```
+
+### Windows Complete Setup
+```cmd
+REM Install dependencies
+composer install
+npm install
+
+REM Setup environment
+copy .env.example .env
+php artisan key:generate
+
+REM Start MySQL (via XAMPP or run as service)
+net start mysql
+
+REM Setup database
+php artisan migrate --seed
+
+REM Start server
+php artisan serve
+```
+
+---
+
+## 🔧 Common Commands
+
+| Command | Description |
+|---------|-------------|
+| `php artisan serve` | Start development server |
+| `php artisan migrate` | Run database migrations |
+| `php artisan migrate:fresh` | Drop all tables and re-run migrations |
+| `php artisan db:seed` | Seed the database |
+| `php artisan cache:clear` | Clear application cache |
+| `php artisan config:clear` | Clear config cache |
+| `php artisan route:clear` | Clear route cache |
+| `php artisan optimize:clear` | Clear all caches |
+| `npm run dev` | Compile assets for development |
+| `npm run watch` | Watch for changes and compile |
+| `npm run production` | Compile and minify for production |
+
+---
+
+## 🐛 Troubleshooting
+
+### MySQL Connection Refused
+**macOS:**
+```bash
+brew services restart mysql
+```
+
+**Windows:**
+```cmd
+net stop mysql
+net start mysql
+```
+
+### Permission Issues (macOS/Linux)
+```bash
+sudo chmod -R 775 storage bootstrap/cache
+sudo chown -R $USER:www-data storage bootstrap/cache
+```
+
+### Clear All Caches
+```bash
+php artisan optimize:clear
+composer dump-autoload
+```
+
+### Migration Issues
+If migrations fail, try:
+```bash
+php artisan migrate:fresh --seed
+```
+
+---
+
+## 📁 Project Structure
+
+```
+SafetyFirst-main/
+├── app/
+│   ├── Http/Controllers/    # Application controllers
+│   ├── Models/              # Eloquent models
+│   ├── Mail/                # Mailable classes
+│   ├── Jobs/                # Queue jobs
+│   └── Exports/             # Excel exports
+├── config/                  # Configuration files
+├── database/
+│   ├── migrations/          # Database migrations
+│   └── seeders/             # Database seeders
+├── public/                  # Public assets
+├── resources/
+│   ├── views/               # Blade templates
+│   ├── css/                 # CSS files
+│   └── js/                  # JavaScript files
+├── routes/
+│   ├── web.php              # Web routes
+│   └── api.php              # API routes
+└── storage/                 # Application storage
+```
+
+---
+
+## 📄 License
+
+This project is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+
+---
+
+## 🤝 Contributing
+
+Contributions are welcome! Please feel free to submit a Pull Request.
+
+1. Fork the repository
+2. Create your feature branch (`git checkout -b feature/AmazingFeature`)
+3. Commit your changes (`git commit -m 'Add some AmazingFeature'`)
+4. Push to the branch (`git push origin feature/AmazingFeature`)
+5. Open a Pull Request
+
+---
+
+## 📞 Support
+
+If you encounter any issues, please open an issue on the repository or contact the development team.
