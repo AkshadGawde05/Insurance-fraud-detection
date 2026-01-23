@@ -23,8 +23,8 @@ return new class extends Migration
             $table->text('reason')->nullable();
             $table->text('notes')->nullable();
             $table->integer('parent_id')->default(0);
-            $table->foreignId('state_id')->constrained('states')->onDelete('set null');
-            $table->foreignId('city_id')->constrained('cities')->onDelete('set null');
+            $table->foreignId('state_id')->nullable()->constrained('states')->onDelete('set null');
+            $table->foreignId('city_id')->nullable()->constrained('cities')->onDelete('set null');
             $table->timestamps();
         });
     }

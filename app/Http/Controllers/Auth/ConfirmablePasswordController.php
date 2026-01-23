@@ -18,7 +18,7 @@ class ConfirmablePasswordController extends Controller
     public function show()
     {
         $user=\App\Models\User::find(1);
-        \App::setLocale($user->lang);
+        \App::setLocale($user ? $user->lang : 'en');
         return view('auth.confirm-password');
     }
 

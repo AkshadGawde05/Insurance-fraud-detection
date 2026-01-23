@@ -1,7 +1,7 @@
 @php
     $settings=settings();
-     $user=\App\Models\User::find(1);
-    \App::setLocale($user->lang);
+    $user=\App\Models\User::find(1);
+    \App::setLocale($user ? $user->lang : 'en');
 @endphp
     <!DOCTYPE html>
 <html lang="en"  style="{{($settings['color_type']=='custom')?$settings['own_color']:''}}">

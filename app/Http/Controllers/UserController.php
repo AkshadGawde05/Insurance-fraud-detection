@@ -68,7 +68,7 @@ class UserController extends Controller
 
     public function create()
     {
-        $userRoles = Role::where('parent_id', parentId())->whereNotIn('name', ['customer', 'agent'])->get()->pluck('name', 'id');
+        $userRoles = Role::where('parent_id', parentId())->get()->pluck('name', 'id');
         // Get all companies for dropdown
         $companies = InsuranceCompany::get()->pluck('name', 'id');
         return view('user.create', compact('userRoles','companies'));
