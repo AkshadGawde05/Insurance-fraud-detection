@@ -7,6 +7,11 @@ const connectDB = require('./config/db');
 const userRoutes = require('./routes/userRoutes');
 const claimRoutes = require('./routes/claimRoutes');
 const uploadRoutes = require('./routes/uploadRoutes');
+const masterRoutes = require('./routes/masterRoutes');
+const policyRoutes = require('./routes/policyRoutes');
+const insuranceRoutes = require('./routes/insuranceRoutes');
+const transactionRoutes = require('./routes/transactionRoutes');
+const templateRoutes = require('./routes/templateRoutes');
 const path = require('path');
 
 // Load env vars
@@ -26,6 +31,11 @@ app.use(morgan('dev'));
 app.use('/api/users', userRoutes);
 app.use('/api/claims', claimRoutes);
 app.use('/api/upload', uploadRoutes);
+app.use('/api/masters', masterRoutes);
+app.use('/api/policies', policyRoutes);
+app.use('/api/insurances', insuranceRoutes);
+app.use('/api/transactions', transactionRoutes);
+app.use('/api/templates', templateRoutes);
 
 // Make uploads folder static
 app.use('/uploads', express.static(path.join(__dirname, '/uploads')));
