@@ -11,7 +11,7 @@ const testFlow = async () => {
         const userPayload = {
             firstName: 'Sanity',
             lastName: 'Tester',
-            email: `sanity${randomNum}@example.com`,
+            email: `sanity${randomNum}@examplee.com`,
             password: 'password123',
             type: 'customer'
         };
