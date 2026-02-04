@@ -215,16 +215,63 @@ export default function ClaimDetailPage({ params }) {
 
   const handleSubmitPolicyDetails = async () => {
     try {
-      await api.put(`/claims/${id}`, {
-        insurance: {
-          insuranceId: formData.policyNumber,
-          policyTitle: formData.policyType,
-          insuredPerson: formData.insuredName,
+      const updateData = {
+        surveyorAssessment: {
+          policyDetails: {
+            policyType: formData.policyType || "",
+            policyNumber: formData.policyNumber || "",
+            nameOfInsured: formData.insuredName || "",
+            insuredDeclaredValue:
+              parseFloat(formData.insuredDeclaredValue) || 0,
+            issuingOfficeAddressCode: formData.issuingOfficeCode || "",
+            businessOccupation: formData.businessOccupation || "",
+            mobileNo: formData.mobileNumber || "",
+            vehicleNo: formData.vehicleNumber || "",
+            engineNo: formData.engineNumber || "",
+            chassisNo: formData.chassisNumber || "",
+            make: formData.make || "",
+            model: formData.model || "",
+            yearOfManufacture: parseInt(formData.yearOfManufacture) || null,
+            cubicCapacity: formData.cubicCapacity || "",
+            seatingCapacity: formData.seatingCapacity || "",
+            insuranceStartDate: formData.insuranceStartDate || null,
+            insuranceExpiryDate: formData.insuranceExpiryDate || null,
+            previousPolicyNumber: formData.previousPolicyNumber || "",
+            zeroDept: formData.zeroDepreciation
+              ? formData.zeroDepreciation.toLowerCase() === "yes" ||
+                formData.zeroDepreciation === "true" ||
+                formData.zeroDepreciation === true
+              : false,
+            noClaimBonus: parseFloat(formData.noClaimBonus) || 0,
+            nilDepreciation: formData.nilDepreciation
+              ? formData.nilDepreciation.toLowerCase() === "yes" ||
+                formData.nilDepreciation === "true" ||
+                formData.nilDepreciation === true
+              : false,
+            additionalTowingCharges: formData.additionalTowingCharges || "",
+            addressOfInsured: formData.addressOfInsured || "",
+            issuingOfficeAddress: formData.issuingOfficeAddress || "",
+          },
         },
-      });
+      };
+
+      console.log(
+        "Sending policy details:",
+        JSON.stringify(updateData, null, 2),
+      );
+
+      const response = await api.put(`/claims/${id}`, updateData);
+
+      console.log("Policy details response:", response.data);
+
       alert("Policy details updated successfully");
+      fetchClaimDetails();
     } catch (error) {
-      alert("Failed to update policy details");
+      console.error("Policy details update error:", error);
+      alert(
+        "Failed to update policy details: " +
+          (error.response?.data?.message || error.message),
+      );
     }
   };
 

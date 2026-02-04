@@ -340,6 +340,206 @@ const updateClaim = async (req, res) => {
             : (existingBank.gstin ?? "");
       }
 
+      // Merge policyDetails - explicitly set each field
+      const mergedPolicyDetails = {};
+      if (updatedSA.policyDetails || existingSA.policyDetails) {
+        const existingPolicy = existingSA.policyDetails || {};
+        const updatedPolicy = updatedSA.policyDetails || {};
+
+        mergedPolicyDetails.policyType =
+          updatedPolicy.policyType !== undefined
+            ? updatedPolicy.policyType
+            : (existingPolicy.policyType ?? "");
+        mergedPolicyDetails.policyNumber =
+          updatedPolicy.policyNumber !== undefined
+            ? updatedPolicy.policyNumber
+            : (existingPolicy.policyNumber ?? "");
+        mergedPolicyDetails.nameOfInsured =
+          updatedPolicy.nameOfInsured !== undefined
+            ? updatedPolicy.nameOfInsured
+            : (existingPolicy.nameOfInsured ?? "");
+        mergedPolicyDetails.insuredDeclaredValue =
+          updatedPolicy.insuredDeclaredValue !== undefined
+            ? updatedPolicy.insuredDeclaredValue
+            : existingPolicy.insuredDeclaredValue;
+        mergedPolicyDetails.issuingOfficeAddressCode =
+          updatedPolicy.issuingOfficeAddressCode !== undefined
+            ? updatedPolicy.issuingOfficeAddressCode
+            : (existingPolicy.issuingOfficeAddressCode ?? "");
+        mergedPolicyDetails.businessOccupation =
+          updatedPolicy.businessOccupation !== undefined
+            ? updatedPolicy.businessOccupation
+            : (existingPolicy.businessOccupation ?? "");
+        mergedPolicyDetails.mobileNo =
+          updatedPolicy.mobileNo !== undefined
+            ? updatedPolicy.mobileNo
+            : (existingPolicy.mobileNo ?? "");
+        mergedPolicyDetails.vehicleNo =
+          updatedPolicy.vehicleNo !== undefined
+            ? updatedPolicy.vehicleNo
+            : (existingPolicy.vehicleNo ?? "");
+        mergedPolicyDetails.engineNo =
+          updatedPolicy.engineNo !== undefined
+            ? updatedPolicy.engineNo
+            : (existingPolicy.engineNo ?? "");
+        mergedPolicyDetails.chassisNo =
+          updatedPolicy.chassisNo !== undefined
+            ? updatedPolicy.chassisNo
+            : (existingPolicy.chassisNo ?? "");
+        mergedPolicyDetails.make =
+          updatedPolicy.make !== undefined
+            ? updatedPolicy.make
+            : (existingPolicy.make ?? "");
+        mergedPolicyDetails.model =
+          updatedPolicy.model !== undefined
+            ? updatedPolicy.model
+            : (existingPolicy.model ?? "");
+        mergedPolicyDetails.yearOfManufacture =
+          updatedPolicy.yearOfManufacture !== undefined
+            ? updatedPolicy.yearOfManufacture
+            : existingPolicy.yearOfManufacture;
+        mergedPolicyDetails.cubicCapacity =
+          updatedPolicy.cubicCapacity !== undefined
+            ? updatedPolicy.cubicCapacity
+            : (existingPolicy.cubicCapacity ?? "");
+        mergedPolicyDetails.seatingCapacity =
+          updatedPolicy.seatingCapacity !== undefined
+            ? updatedPolicy.seatingCapacity
+            : (existingPolicy.seatingCapacity ?? "");
+        mergedPolicyDetails.insuranceStartDate =
+          updatedPolicy.insuranceStartDate !== undefined
+            ? updatedPolicy.insuranceStartDate
+            : existingPolicy.insuranceStartDate;
+        mergedPolicyDetails.insuranceExpiryDate =
+          updatedPolicy.insuranceExpiryDate !== undefined
+            ? updatedPolicy.insuranceExpiryDate
+            : existingPolicy.insuranceExpiryDate;
+        mergedPolicyDetails.previousPolicyNumber =
+          updatedPolicy.previousPolicyNumber !== undefined
+            ? updatedPolicy.previousPolicyNumber
+            : (existingPolicy.previousPolicyNumber ?? "");
+        mergedPolicyDetails.zeroDept =
+          updatedPolicy.zeroDept !== undefined
+            ? updatedPolicy.zeroDept
+            : existingPolicy.zeroDept;
+        mergedPolicyDetails.noClaimBonus =
+          updatedPolicy.noClaimBonus !== undefined
+            ? updatedPolicy.noClaimBonus
+            : existingPolicy.noClaimBonus;
+        mergedPolicyDetails.nilDepreciation =
+          updatedPolicy.nilDepreciation !== undefined
+            ? updatedPolicy.nilDepreciation
+            : existingPolicy.nilDepreciation;
+        mergedPolicyDetails.additionalTowingCharges =
+          updatedPolicy.additionalTowingCharges !== undefined
+            ? updatedPolicy.additionalTowingCharges
+            : (existingPolicy.additionalTowingCharges ?? "");
+        mergedPolicyDetails.addressOfInsured =
+          updatedPolicy.addressOfInsured !== undefined
+            ? updatedPolicy.addressOfInsured
+            : (existingPolicy.addressOfInsured ?? "");
+        mergedPolicyDetails.issuingOfficeAddress =
+          updatedPolicy.issuingOfficeAddress !== undefined
+            ? updatedPolicy.issuingOfficeAddress
+            : (existingPolicy.issuingOfficeAddress ?? "");
+      }
+
+      // Merge drivingLicense - explicitly set each field
+      const mergedDrivingLicense = {};
+      if (updatedSA.drivingLicense || existingSA.drivingLicense) {
+        const existingLicense = existingSA.drivingLicense || {};
+        const updatedLicense = updatedSA.drivingLicense || {};
+
+        mergedDrivingLicense.vehicleNumber =
+          updatedLicense.vehicleNumber !== undefined
+            ? updatedLicense.vehicleNumber
+            : (existingLicense.vehicleNumber ?? "");
+        mergedDrivingLicense.licenseNumber =
+          updatedLicense.licenseNumber !== undefined
+            ? updatedLicense.licenseNumber
+            : (existingLicense.licenseNumber ?? "");
+        mergedDrivingLicense.nameOfLicenseHolder =
+          updatedLicense.nameOfLicenseHolder !== undefined
+            ? updatedLicense.nameOfLicenseHolder
+            : (existingLicense.nameOfLicenseHolder ?? "");
+        mergedDrivingLicense.dateOfBirth =
+          updatedLicense.dateOfBirth !== undefined
+            ? updatedLicense.dateOfBirth
+            : existingLicense.dateOfBirth;
+        mergedDrivingLicense.fatherHusbandName =
+          updatedLicense.fatherHusbandName !== undefined
+            ? updatedLicense.fatherHusbandName
+            : (existingLicense.fatherHusbandName ?? "");
+        mergedDrivingLicense.addressOfLicenseHolder =
+          updatedLicense.addressOfLicenseHolder !== undefined
+            ? updatedLicense.addressOfLicenseHolder
+            : (existingLicense.addressOfLicenseHolder ?? "");
+        mergedDrivingLicense.licenseIssueDate =
+          updatedLicense.licenseIssueDate !== undefined
+            ? updatedLicense.licenseIssueDate
+            : existingLicense.licenseIssueDate;
+        mergedDrivingLicense.licenseExpiryDate =
+          updatedLicense.licenseExpiryDate !== undefined
+            ? updatedLicense.licenseExpiryDate
+            : existingLicense.licenseExpiryDate;
+        mergedDrivingLicense.vehicleClass =
+          updatedLicense.vehicleClass !== undefined
+            ? updatedLicense.vehicleClass
+            : (existingLicense.vehicleClass ?? "");
+        mergedDrivingLicense.stateCode =
+          updatedLicense.stateCode !== undefined
+            ? updatedLicense.stateCode
+            : (existingLicense.stateCode ?? "");
+        mergedDrivingLicense.licenseType =
+          updatedLicense.licenseType !== undefined
+            ? updatedLicense.licenseType
+            : (existingLicense.licenseType ?? "");
+      }
+
+      // Merge estimateDamage
+      const mergedEstimateDamage = {};
+      if (updatedSA.estimateDamage || existingSA.estimateDamage) {
+        const existingDamage = existingSA.estimateDamage || {};
+        const updatedDamage = updatedSA.estimateDamage || {};
+
+        mergedEstimateDamage.estimatedRepairCost =
+          updatedDamage.estimatedRepairCost !== undefined
+            ? updatedDamage.estimatedRepairCost
+            : existingDamage.estimatedRepairCost;
+        mergedEstimateDamage.damageDescription =
+          updatedDamage.damageDescription !== undefined
+            ? updatedDamage.damageDescription
+            : (existingDamage.damageDescription ?? "");
+        mergedEstimateDamage.damagePhotos =
+          updatedDamage.damagePhotos !== undefined
+            ? updatedDamage.damagePhotos
+            : (existingDamage.damagePhotos ?? []);
+        mergedEstimateDamage.assessmentDate =
+          updatedDamage.assessmentDate !== undefined
+            ? updatedDamage.assessmentDate
+            : existingDamage.assessmentDate;
+        mergedEstimateDamage.assessedBy =
+          updatedDamage.assessedBy !== undefined
+            ? updatedDamage.assessedBy
+            : (existingDamage.assessedBy ?? "");
+      }
+
+      // Merge media
+      const mergedMedia = {};
+      if (updatedSA.media || existingSA.media) {
+        const existingMedia = existingSA.media || {};
+        const updatedMedia = updatedSA.media || {};
+
+        mergedMedia.photos =
+          updatedMedia.photos !== undefined
+            ? updatedMedia.photos
+            : (existingMedia.photos ?? []);
+        mergedMedia.videos =
+          updatedMedia.videos !== undefined
+            ? updatedMedia.videos
+            : (existingMedia.videos ?? []);
+      }
+
       const mergedSurveyorAssessment = {
         surveyorId: updatedSA.surveyorId ?? existingSA.surveyorId,
         surveyorName: updatedSA.surveyorName ?? existingSA.surveyorName,
@@ -355,6 +555,10 @@ const updateClaim = async (req, res) => {
             ? updatedSA.netTotalAmount
             : existingSA.netTotalAmount,
         bankDetails: mergedBankDetails,
+        policyDetails: mergedPolicyDetails,
+        drivingLicense: mergedDrivingLicense,
+        estimateDamage: mergedEstimateDamage,
+        media: mergedMedia,
         partsReplaced:
           updatedSA.partsReplaced ?? existingSA.partsReplaced ?? [],
         costBreakdown: updatedSA.costBreakdown ?? existingSA.costBreakdown,
@@ -366,18 +570,6 @@ const updateClaim = async (req, res) => {
 
       // Set the entire surveyorAssessment object at once
       updateObject["surveyorAssessment"] = mergedSurveyorAssessment;
-    }
-
-    if (updates.policyDetails) {
-      Object.keys(updates.policyDetails).forEach((key) => {
-        updateObject[`policyDetails.${key}`] = updates.policyDetails[key];
-      });
-    }
-
-    if (updates.drivingLicense) {
-      Object.keys(updates.drivingLicense).forEach((key) => {
-        updateObject[`drivingLicense.${key}`] = updates.drivingLicense[key];
-      });
     }
 
     if (updates.settlement) {
@@ -441,6 +633,18 @@ const updateClaim = async (req, res) => {
 
     console.log("=== MONGO UPDATE QUERY ===");
     console.log(JSON.stringify(mongoUpdate, null, 2));
+
+    // Remove old top-level fields that are now nested in surveyorAssessment
+    const unsetOldFields = {};
+    if (updateObject.surveyorAssessment) {
+      // Remove old top-level policyDetails, drivingLicense, estimateDamage, media
+      unsetOldFields.policyDetails = "";
+      unsetOldFields.drivingLicense = "";
+      unsetOldFields.estimateDamage = "";
+      unsetOldFields.media = "";
+
+      mongoUpdate.$unset = unsetOldFields;
+    }
 
     // Use findOneAndUpdate with $set to avoid schema defaults
     const claim = await Claim.findOneAndUpdate(

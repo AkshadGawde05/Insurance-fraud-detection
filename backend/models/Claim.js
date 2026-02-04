@@ -77,52 +77,6 @@ const claimSchema = mongoose.Schema(
       description: String,
     },
 
-    // ========================
-    // NEW: Policy Details Form
-    // ========================
-    policyDetails: {
-      policyType: String,
-      policyNumber: String,
-      nameOfInsured: String,
-      insuredDeclaredValue: Number,
-      issuingOfficeAddressCode: String,
-      businessOccupation: String,
-      mobileNo: String,
-      vehicleNo: String,
-      engineNo: String,
-      chassisNo: String,
-      make: String,
-      model: String,
-      yearOfManufacture: Number,
-      cubicCapacity: String,
-      seatingCapacity: String,
-      insuranceStartDate: Date,
-      insuranceExpiryDate: Date,
-      previousPolicyNumber: String,
-      zeroDept: Boolean,
-      noClaimBonus: Number,
-      additionalTowingCharges: String,
-      addressOfInsured: String,
-      issuingOfficeAddress: String,
-    },
-
-    // ========================
-    // NEW: Vehicle Details (Driving License)
-    // ========================
-    drivingLicense: {
-      vehicleNumber: String,
-      licenseNumber: String,
-      nameOfLicenseHolder: String,
-      dateOfBirth: Date,
-      fatherHusbandName: String,
-      addressOfLicenseHolder: String,
-      licenseIssueDate: Date,
-      licenseExpiryDate: Date,
-      vehicleClass: String,
-      stateCode: String,
-      licenseType: String,
-    },
-
     timeline: [
       {
         status: String,
@@ -215,6 +169,78 @@ const claimSchema = mongoose.Schema(
         gstin: String,
       },
 
+      // Policy Details
+      policyDetails: {
+        policyType: String,
+        policyNumber: String,
+        nameOfInsured: String,
+        insuredDeclaredValue: Number,
+        issuingOfficeAddressCode: String,
+        businessOccupation: String,
+        mobileNo: String,
+        vehicleNo: String,
+        engineNo: String,
+        chassisNo: String,
+        make: String,
+        model: String,
+        yearOfManufacture: Number,
+        cubicCapacity: String,
+        seatingCapacity: String,
+        insuranceStartDate: Date,
+        insuranceExpiryDate: Date,
+        previousPolicyNumber: String,
+        zeroDept: Boolean,
+        noClaimBonus: Number,
+        nilDepreciation: Boolean,
+        additionalTowingCharges: String,
+        addressOfInsured: String,
+        issuingOfficeAddress: String,
+      },
+
+      // Driving License / Vehicle Details
+      drivingLicense: {
+        vehicleNumber: String,
+        licenseNumber: String,
+        nameOfLicenseHolder: String,
+        dateOfBirth: Date,
+        fatherHusbandName: String,
+        addressOfLicenseHolder: String,
+        licenseIssueDate: Date,
+        licenseExpiryDate: Date,
+        vehicleClass: String,
+        stateCode: String,
+        licenseType: String,
+      },
+
+      // Estimate Damage
+      estimateDamage: {
+        estimatedRepairCost: Number,
+        damageDescription: String,
+        damagePhotos: [String],
+        assessmentDate: Date,
+        assessedBy: String,
+      },
+
+      // Survey Media (Photos & Videos)
+      media: {
+        photos: [
+          {
+            fileUrl: String,
+            uploadedAt: { type: Date, default: Date.now },
+            caption: String,
+            category: String,
+          },
+        ],
+        videos: [
+          {
+            fileUrl: String,
+            uploadedAt: { type: Date, default: Date.now },
+            duration: Number,
+            caption: String,
+          },
+        ],
+      },
+
       // Parts Assessment
       partsReplaced: [partsReplacedSchema],
       costBreakdown: {
@@ -227,39 +253,6 @@ const claimSchema = mongoose.Schema(
       grandTotal: {
         netPayable: Number,
       },
-    },
-
-    // ========================
-    // NEW: Estimate Damage
-    // ========================
-    estimateDamage: {
-      estimatedRepairCost: Number,
-      damageDescription: String,
-      damagePhotos: [String],
-      assessmentDate: Date,
-      assessedBy: String,
-    },
-
-    // ========================
-    // NEW: Videos & Photos
-    // ========================
-    media: {
-      photos: [
-        {
-          fileUrl: String,
-          uploadedAt: { type: Date, default: Date.now },
-          caption: String,
-          category: String, // e.g., 'damage', 'vehicle', 'documents'
-        },
-      ],
-      videos: [
-        {
-          fileUrl: String,
-          uploadedAt: { type: Date, default: Date.now },
-          duration: Number,
-          caption: String,
-        },
-      ],
     },
 
     settlement: {
