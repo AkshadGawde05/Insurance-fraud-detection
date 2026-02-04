@@ -64,7 +64,7 @@ export default function DashboardLayout({ children }) {
       ],
     },
     { name: "Business Management", section: true },
-    { name: "Claim", icon: "✓", path: "/dashboard/claims" },
+    { name: "Claim", icon: "✓", path: "/claims" },
     { name: "GST Management", icon: "$", path: "/dashboard/gst" },
     { name: "Note", icon: "📝", path: "/dashboard/notes" },
     { name: "System Setup", section: true },

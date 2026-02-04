@@ -1,198 +1,613 @@
-const Claim = require('../models/Claim');
-
-const User = require('../models/User');
-const emailService = require('../services/emailService');
-const smsService = require('../services/smsService');
-const damageCalculator = require('../utils/damageCalculator');
-const pdfService = require('../services/pdfService');
+const Claim = require("../models/Claim");
+const mongoose = require("mongoose");
+const User = require("../models/User");
+const emailService = require("../services/emailService");
+const smsService = require("../services/smsService");
+const damageCalculator = require("../utils/damageCalculator");
+const pdfService = require("../services/pdfService");
 
 // @desc    Create a new claim
 // @route   POST /api/claims
 // @access  Private
 const createClaim = async (req, res) => {
-    try {
-        const {
-            claimId,
-            customer, // Object with firstName, email, phone
-            insurance, // Object with insuranceId, policyTitle
-            incident // Object with date, reason, claimAmount
-        } = req.body;
+  try {
+    const {
+      claimId,
+      customer, // Object with firstName, email, phone
+      insurance, // Object with insuranceId, policyTitle, insuredPerson
+      incident, // Object with date, reason, claimAmount, location
+      currentStatus,
+    } = req.body;
 
-        // Ensure user exists or find them
-        // In a real flow, we might lookup customer by email
-        let customerId = req.body.customer.id;
-
-        // Create the claim
-        const claim = await Claim.create({
-            parentId: req.tenantId,
-            claimId,
-            customer: {
-                ...customer,
-                id: customerId || req.user._id // Fallback for dev
-            },
-            insurance,
-            incident,
-            currentStatus: 'claim_intimated',
-            timeline: [{
-                status: 'claim_intimated',
-                changedBy: {
-                    userId: req.user._id,
-                    name: req.user.firstName
-                },
-                notes: 'Claim created via API'
-            }]
-        });
-
-        // Send Notifications (Async - don't wait)
-        emailService.sendClaimCreatedEmail({ firstName: customer.firstName, email: customer.email }, claim);
-        smsService.sendClaimCreatedSMS({ firstName: customer.firstName, phone: customer.phone }, claim);
-
-        res.status(201).json(claim);
-    } catch (error) {
-        console.error(error);
-        res.status(500).json({ message: 'Server Error', error: error.message });
+    // Validation
+    if (!claimId) {
+      return res.status(400).json({ message: "Claim ID is required" });
     }
+    if (!customer || !customer.firstName || !customer.email) {
+      return res
+        .status(400)
+        .json({ message: "Customer information is required" });
+    }
+    if (!insurance || !insurance.insuranceId) {
+      return res
+        .status(400)
+        .json({ message: "Insurance information is required" });
+    }
+    if (!incident) {
+      return res
+        .status(400)
+        .json({ message: "Incident information is required" });
+    }
+
+    // Check if claim ID already exists
+    const existingClaim = await Claim.findOne({ claimId });
+    if (existingClaim) {
+      return res.status(400).json({ message: "Claim ID already exists" });
+    }
+
+    // Create a dummy insurance ID if not provided
+    const insuranceObjectId = insurance.id || new mongoose.Types.ObjectId();
+
+    // Create the claim with proper structure
+    const claim = await Claim.create({
+      parentId: req.tenantId || req.user._id,
+      claimId,
+      customer: {
+        id: customer.id || req.user._id,
+        firstName: customer.firstName,
+        email: customer.email,
+        phone: customer.phone || "",
+      },
+      insurance: {
+        id: insuranceObjectId,
+        insuranceId: insurance.insuranceId,
+        policyTitle: insurance.policyTitle || insurance.insuranceId,
+        sumAssured: insurance.sumAssured || 0,
+        insuredPerson: insurance.insuredPerson || customer.firstName,
+      },
+      incident: {
+        date: incident.date || new Date(),
+        location: {
+          city: incident.location?.city || "",
+          state: incident.location?.state || "",
+          address: incident.location?.address || "",
+        },
+        reason: incident.reason || "",
+        claimAmount: incident.claimAmount || 0,
+        description: incident.description || incident.reason || "",
+      },
+      currentStatus: currentStatus || "claim_intimated",
+      timeline: [
+        {
+          status: currentStatus || "claim_intimated",
+          changedAt: new Date(),
+          changedBy: {
+            userId: req.user._id,
+            name: req.user.firstName + " " + (req.user.lastName || ""),
+          },
+          notes: "Claim created",
+          attachments: [],
+        },
+      ],
+    });
+
+    console.log("Claim created successfully:", claim._id);
+
+    // Send Notifications (Async - don't wait)
+    try {
+      emailService.sendClaimCreatedEmail(
+        { firstName: customer.firstName, email: customer.email },
+        claim,
+      );
+      smsService.sendClaimCreatedSMS(
+        { firstName: customer.firstName, phone: customer.phone },
+        claim,
+      );
+    } catch (notifError) {
+      console.log("Notification error (non-blocking):", notifError.message);
+    }
+
+    res.status(201).json(claim);
+  } catch (error) {
+    console.error("Create Claim Error:", error);
+    res.status(500).json({ message: "Server Error", error: error.message });
+  }
 };
 
 // @desc    Get all claims (filtered by tenant)
 // @route   GET /api/claims
 // @access  Private
 const getClaims = async (req, res) => {
-    try {
-        const claims = await Claim.find({ parentId: req.tenantId })
-            .sort({ createdAt: -1 });
-        res.json(claims);
-    } catch (error) {
-        res.status(500).json({ message: 'Server Error' });
-    }
+  try {
+    const claims = await Claim.find({ parentId: req.tenantId }).sort({
+      createdAt: -1,
+    });
+    res.json(claims);
+  } catch (error) {
+    res.status(500).json({ message: "Server Error" });
+  }
 };
 
 // @desc    Get single claim
 // @route   GET /api/claims/:id
 // @access  Private
 const getClaimById = async (req, res) => {
-    try {
-        const claim = await Claim.findOne({
-            _id: req.params.id,
-            parentId: req.tenantId
-        });
+  try {
+    const claim = await Claim.findOne({
+      _id: req.params.id,
+      parentId: req.tenantId,
+    });
 
-        if (claim) {
-            res.json(claim);
-        } else {
-            res.status(404).json({ message: 'Claim not found' });
-        }
-    } catch (error) {
-        res.status(500).json({ message: 'Server Error' });
+    if (claim) {
+      res.json(claim);
+    } else {
+      res.status(404).json({ message: "Claim not found" });
     }
+  } catch (error) {
+    res.status(500).json({ message: "Server Error" });
+  }
+};
+
+// @desc    Update claim (full update)
+// @route   PUT /api/claims/:id
+// @access  Private
+const updateClaim = async (req, res) => {
+  try {
+    const updates = req.body;
+    console.log("Received updates:", JSON.stringify(updates, null, 2));
+
+    // Build update object for MongoDB
+    const updateObject = {};
+
+    // Handle nested updates using dot notation
+    if (updates.customer) {
+      Object.keys(updates.customer).forEach((key) => {
+        updateObject[`customer.${key}`] = updates.customer[key];
+      });
+    }
+
+    if (updates.insurance) {
+      Object.keys(updates.insurance).forEach((key) => {
+        updateObject[`insurance.${key}`] = updates.insurance[key];
+      });
+    }
+
+    if (updates.incident) {
+      Object.keys(updates.incident).forEach((key) => {
+        if (
+          typeof updates.incident[key] === "object" &&
+          !Array.isArray(updates.incident[key])
+        ) {
+          Object.keys(updates.incident[key]).forEach((subKey) => {
+            updateObject[`incident.${key}.${subKey}`] =
+              updates.incident[key][subKey];
+          });
+        } else {
+          updateObject[`incident.${key}`] = updates.incident[key];
+        }
+      });
+    }
+
+    if (updates.surveyorAssessment) {
+      // First, get the existing claim to merge with updates
+      const existingClaim = await Claim.findOne({
+        _id: req.params.id,
+        parentId: req.tenantId,
+      });
+
+      if (!existingClaim) {
+        return res.status(404).json({ message: "Claim not found" });
+      }
+
+      console.log("=== EXISTING SURVEYOR ASSESSMENT ===");
+      console.log(JSON.stringify(existingClaim.surveyorAssessment, null, 2));
+
+      console.log("=== INCOMING UPDATES ===");
+      console.log(JSON.stringify(updates.surveyorAssessment, null, 2));
+
+      // Build the complete surveyorAssessment object by merging existing with updates
+      const existingSA = existingClaim.surveyorAssessment || {};
+      const updatedSA = updates.surveyorAssessment;
+
+      // Validate and fix GST type enum
+      let gstType = updatedSA.gstType || existingSA.gstType;
+      if (gstType) {
+        gstType = gstType.toUpperCase();
+        if (gstType === "IGST") {
+          gstType = "IGST";
+        } else if (gstType === "CGST_SGST" || gstType === "CGST/SGST") {
+          gstType = "CGST_SGST";
+        }
+      }
+
+      // Merge fees - explicitly set each field
+      const mergedFees = {};
+      if (updatedSA.fees || existingSA.fees) {
+        const existingFees = existingSA.fees || {};
+        const updatedFees = updatedSA.fees || {};
+
+        mergedFees.professional =
+          updatedFees.professional !== undefined
+            ? updatedFees.professional
+            : existingFees.professional;
+        mergedFees.reinspection =
+          updatedFees.reinspection !== undefined
+            ? updatedFees.reinspection
+            : existingFees.reinspection;
+        mergedFees.conveyanceChargesFinal =
+          updatedFees.conveyanceChargesFinal !== undefined
+            ? updatedFees.conveyanceChargesFinal
+            : existingFees.conveyanceChargesFinal;
+        mergedFees.totalDistanceFinal =
+          updatedFees.totalDistanceFinal !== undefined
+            ? updatedFees.totalDistanceFinal
+            : existingFees.totalDistanceFinal;
+        mergedFees.ratePerKmFinal =
+          updatedFees.ratePerKmFinal !== undefined
+            ? updatedFees.ratePerKmFinal
+            : existingFees.ratePerKmFinal;
+        mergedFees.conveyanceChargesReinspection =
+          updatedFees.conveyanceChargesReinspection !== undefined
+            ? updatedFees.conveyanceChargesReinspection
+            : existingFees.conveyanceChargesReinspection;
+        mergedFees.totalDistanceReinspection =
+          updatedFees.totalDistanceReinspection !== undefined
+            ? updatedFees.totalDistanceReinspection
+            : existingFees.totalDistanceReinspection;
+        mergedFees.ratePerKmReinspection =
+          updatedFees.ratePerKmReinspection !== undefined
+            ? updatedFees.ratePerKmReinspection
+            : existingFees.ratePerKmReinspection;
+        mergedFees.halting =
+          updatedFees.halting !== undefined
+            ? updatedFees.halting
+            : existingFees.halting;
+        mergedFees.numberOfPhotos =
+          updatedFees.numberOfPhotos !== undefined
+            ? updatedFees.numberOfPhotos
+            : existingFees.numberOfPhotos;
+        mergedFees.ratePerPhotograph =
+          updatedFees.ratePerPhotograph !== undefined
+            ? updatedFees.ratePerPhotograph
+            : existingFees.ratePerPhotograph;
+        mergedFees.tollTax =
+          updatedFees.tollTax !== undefined
+            ? updatedFees.tollTax
+            : existingFees.tollTax;
+        mergedFees.totalAmount =
+          updatedFees.totalAmount !== undefined
+            ? updatedFees.totalAmount
+            : existingFees.totalAmount;
+      }
+
+      // Merge taxes - explicitly set each field
+      const mergedTaxes = {};
+      if (updatedSA.taxes || existingSA.taxes) {
+        const existingTaxes = existingSA.taxes || {};
+        const updatedTaxes = updatedSA.taxes || {};
+
+        mergedTaxes.cgst =
+          updatedTaxes.cgst !== undefined
+            ? updatedTaxes.cgst
+            : existingTaxes.cgst;
+        mergedTaxes.sgst =
+          updatedTaxes.sgst !== undefined
+            ? updatedTaxes.sgst
+            : existingTaxes.sgst;
+        mergedTaxes.igst =
+          updatedTaxes.igst !== undefined
+            ? updatedTaxes.igst
+            : existingTaxes.igst;
+      }
+
+      // Merge bankDetails - explicitly set each field with empty string fallback
+      const mergedBankDetails = {};
+      if (updatedSA.bankDetails || existingSA.bankDetails) {
+        const existingBank = existingSA.bankDetails || {};
+        const updatedBank = updatedSA.bankDetails || {};
+
+        mergedBankDetails.bankName =
+          updatedBank.bankName !== undefined
+            ? updatedBank.bankName
+            : (existingBank.bankName ?? "");
+        mergedBankDetails.branchName =
+          updatedBank.branchName !== undefined
+            ? updatedBank.branchName
+            : (existingBank.branchName ?? "");
+        mergedBankDetails.branchAddress =
+          updatedBank.branchAddress !== undefined
+            ? updatedBank.branchAddress
+            : (existingBank.branchAddress ?? "");
+        mergedBankDetails.accountNumber =
+          updatedBank.accountNumber !== undefined
+            ? updatedBank.accountNumber
+            : (existingBank.accountNumber ?? "");
+        mergedBankDetails.ifscCode =
+          updatedBank.ifscCode !== undefined
+            ? updatedBank.ifscCode
+            : (existingBank.ifscCode ?? "");
+        mergedBankDetails.micrCode =
+          updatedBank.micrCode !== undefined
+            ? updatedBank.micrCode
+            : (existingBank.micrCode ?? "");
+        mergedBankDetails.idNo =
+          updatedBank.idNo !== undefined
+            ? updatedBank.idNo
+            : (existingBank.idNo ?? "");
+        mergedBankDetails.gstin =
+          updatedBank.gstin !== undefined
+            ? updatedBank.gstin
+            : (existingBank.gstin ?? "");
+      }
+
+      const mergedSurveyorAssessment = {
+        surveyorId: updatedSA.surveyorId ?? existingSA.surveyorId,
+        surveyorName: updatedSA.surveyorName ?? existingSA.surveyorName,
+        surveyDate: updatedSA.surveyDate ?? existingSA.surveyDate,
+        assessmentNotes:
+          updatedSA.assessmentNotes ?? existingSA.assessmentNotes,
+        dateOfVisits: updatedSA.dateOfVisits ?? existingSA.dateOfVisits,
+        fees: mergedFees,
+        gstType: gstType,
+        taxes: mergedTaxes,
+        netTotalAmount:
+          updatedSA.netTotalAmount !== undefined
+            ? updatedSA.netTotalAmount
+            : existingSA.netTotalAmount,
+        bankDetails: mergedBankDetails,
+        partsReplaced:
+          updatedSA.partsReplaced ?? existingSA.partsReplaced ?? [],
+        costBreakdown: updatedSA.costBreakdown ?? existingSA.costBreakdown,
+        grandTotal: updatedSA.grandTotal ?? existingSA.grandTotal,
+      };
+
+      console.log("=== MERGED SURVEYOR ASSESSMENT ===");
+      console.log(JSON.stringify(mergedSurveyorAssessment, null, 2));
+
+      // Set the entire surveyorAssessment object at once
+      updateObject["surveyorAssessment"] = mergedSurveyorAssessment;
+    }
+
+    if (updates.policyDetails) {
+      Object.keys(updates.policyDetails).forEach((key) => {
+        updateObject[`policyDetails.${key}`] = updates.policyDetails[key];
+      });
+    }
+
+    if (updates.drivingLicense) {
+      Object.keys(updates.drivingLicense).forEach((key) => {
+        updateObject[`drivingLicense.${key}`] = updates.drivingLicense[key];
+      });
+    }
+
+    if (updates.settlement) {
+      Object.keys(updates.settlement).forEach((key) => {
+        if (
+          typeof updates.settlement[key] === "object" &&
+          !Array.isArray(updates.settlement[key])
+        ) {
+          Object.keys(updates.settlement[key]).forEach((subKey) => {
+            updateObject[`settlement.${key}.${subKey}`] =
+              updates.settlement[key][subKey];
+          });
+        } else {
+          updateObject[`settlement.${key}`] = updates.settlement[key];
+        }
+      });
+    }
+
+    // Handle status change
+    let pushOperation = null;
+    if (updates.currentStatus) {
+      updateObject.currentStatus = updates.currentStatus;
+
+      // Add to timeline
+      const timelineEntry = {
+        status: updates.currentStatus,
+        changedAt: new Date(),
+        changedBy: {
+          userId: req.user._id,
+          name: req.user.firstName + " " + (req.user.lastName || ""),
+        },
+        notes: updates.notes || "Claim updated",
+        attachments: [],
+      };
+      pushOperation = { timeline: timelineEntry };
+    }
+
+    console.log("=== FINAL UPDATE OBJECT ===");
+    console.log(JSON.stringify(updateObject, null, 2));
+
+    if (updateObject.surveyorAssessment) {
+      console.log("=== SURVEYOR ASSESSMENT FEES ===");
+      console.log(
+        JSON.stringify(updateObject.surveyorAssessment.fees, null, 2),
+      );
+      console.log("=== SURVEYOR ASSESSMENT TAXES ===");
+      console.log(
+        JSON.stringify(updateObject.surveyorAssessment.taxes, null, 2),
+      );
+      console.log("=== SURVEYOR ASSESSMENT BANK DETAILS ===");
+      console.log(
+        JSON.stringify(updateObject.surveyorAssessment.bankDetails, null, 2),
+      );
+    }
+
+    // Build MongoDB update operation
+    const mongoUpdate = { $set: updateObject };
+    if (pushOperation) {
+      mongoUpdate.$push = pushOperation;
+    }
+
+    console.log("=== MONGO UPDATE QUERY ===");
+    console.log(JSON.stringify(mongoUpdate, null, 2));
+
+    // Use findOneAndUpdate with $set to avoid schema defaults
+    const claim = await Claim.findOneAndUpdate(
+      { _id: req.params.id, parentId: req.tenantId },
+      mongoUpdate,
+      {
+        new: true, // Return updated document
+        runValidators: false, // Don't run validators which might apply defaults
+        strict: false, // Allow fields not in schema
+      },
+    );
+
+    if (!claim) {
+      return res.status(404).json({ message: "Claim not found" });
+    }
+
+    console.log("=== CLAIM SAVED TO DB ===");
+    console.log(
+      "Updated surveyorAssessment:",
+      JSON.stringify(claim.surveyorAssessment, null, 2),
+    );
+
+    console.log("=== VERIFICATION - SAVED VALUES ===");
+    console.log(
+      "DB professional:",
+      claim.surveyorAssessment?.fees?.professional,
+    );
+    console.log(
+      "DB reinspection:",
+      claim.surveyorAssessment?.fees?.reinspection,
+    );
+    console.log(
+      "DB conveyanceChargesFinal:",
+      claim.surveyorAssessment?.fees?.conveyanceChargesFinal,
+    );
+    console.log("DB tollTax:", claim.surveyorAssessment?.fees?.tollTax);
+    console.log("DB totalAmount:", claim.surveyorAssessment?.fees?.totalAmount);
+    console.log("DB cgst:", claim.surveyorAssessment?.taxes?.cgst);
+    console.log("DB igst:", claim.surveyorAssessment?.taxes?.igst);
+    console.log("DB netTotalAmount:", claim.surveyorAssessment?.netTotalAmount);
+    console.log(
+      "DB bankName:",
+      claim.surveyorAssessment?.bankDetails?.bankName,
+    );
+
+    res.json(claim);
+  } catch (error) {
+    console.error("Update Claim Error:", error);
+    res.status(500).json({ message: "Server Error", error: error.message });
+  }
 };
 
 // @desc    Update claim status
 // @route   PUT /api/claims/:id/status
 // @access  Private
 const updateClaimStatus = async (req, res) => {
-    try {
-        const { status, notes } = req.body;
-        const claim = await Claim.findOne({
-            _id: req.params.id,
-            parentId: req.tenantId
-        });
+  try {
+    const { status, notes } = req.body;
+    const claim = await Claim.findOne({
+      _id: req.params.id,
+      parentId: req.tenantId,
+    });
 
-        if (claim) {
-            claim.currentStatus = status;
-            claim.timeline.push({
-                status,
-                changedBy: {
-                    userId: req.user._id,
-                    name: req.user.firstName
-                },
-                notes
-            });
+    if (claim) {
+      claim.currentStatus = status;
+      claim.timeline.push({
+        status,
+        changedBy: {
+          userId: req.user._id,
+          name: req.user.firstName,
+        },
+        notes,
+      });
 
-            await claim.save();
+      await claim.save();
 
-            // Send Update Notification (Simplified)
-            // emailService.sendEmail({ to: claim.customer.email, subject: 'Claim Updated', html: `Status updated to ${status}` });
+      // Send Update Notification (Simplified)
+      // emailService.sendEmail({ to: claim.customer.email, subject: 'Claim Updated', html: `Status updated to ${status}` });
 
-            res.json(claim);
-        } else {
-            res.status(404).json({ message: 'Claim not found' });
-        }
-    } catch (error) {
-        res.status(500).json({ message: 'Server Error' });
+      res.json(claim);
+    } else {
+      res.status(404).json({ message: "Claim not found" });
     }
+  } catch (error) {
+    res.status(500).json({ message: "Server Error" });
+  }
 };
-
-
 
 // @desc    Add Part to Assessment
 // @route   POST /api/claims/:id/parts
 // @access  Private
 const addPart = async (req, res) => {
-    try {
-        const { part } = req.body; // Expects { partName, unitPrice, gst: { rate }, ... }
-        const claim = await Claim.findOne({ _id: req.params.id, parentId: req.tenantId });
+  try {
+    const { part } = req.body; // Expects { partName, unitPrice, gst: { rate }, ... }
+    const claim = await Claim.findOne({
+      _id: req.params.id,
+      parentId: req.tenantId,
+    });
 
-        if (!claim) {
-            return res.status(404).json({ message: 'Claim not found' });
-        }
-
-        // Initialize surveyorAssessment if null
-        if (!claim.surveyorAssessment) claim.surveyorAssessment = { partsReplaced: [] };
-
-        // Calculate part totals (using default 1 year age, 0 paint dep for now)
-        const calculatedPart = damageCalculator.calculatePartTotal(part, 1, false, 0);
-
-        claim.surveyorAssessment.partsReplaced.push(calculatedPart);
-
-        // Recalculate Grand Totals
-        const totals = damageCalculator.recalculateClaimTotals(claim);
-        claim.surveyorAssessment.costBreakdown = totals.costBreakdown;
-        claim.surveyorAssessment.grandTotal = totals.grandTotal;
-
-        await claim.save();
-        res.json(claim);
-
-    } catch (error) {
-        console.error(error);
-        res.status(500).json({ message: 'Server Error', error: error.message });
+    if (!claim) {
+      return res.status(404).json({ message: "Claim not found" });
     }
+
+    // Initialize surveyorAssessment if null
+    if (!claim.surveyorAssessment)
+      claim.surveyorAssessment = { partsReplaced: [] };
+
+    // Calculate part totals (using default 1 year age, 0 paint dep for now)
+    const calculatedPart = damageCalculator.calculatePartTotal(
+      part,
+      1,
+      false,
+      0,
+    );
+
+    claim.surveyorAssessment.partsReplaced.push(calculatedPart);
+
+    // Recalculate Grand Totals
+    const totals = damageCalculator.recalculateClaimTotals(claim);
+    claim.surveyorAssessment.costBreakdown = totals.costBreakdown;
+    claim.surveyorAssessment.grandTotal = totals.grandTotal;
+
+    await claim.save();
+    res.json(claim);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: "Server Error", error: error.message });
+  }
 };
 
 // @desc    Generate PDF Report
 // @route   POST /api/claims/:id/report
 // @access  Private
 const generateReport = async (req, res) => {
-    try {
-        const claim = await Claim.findOne({ _id: req.params.id, parentId: req.tenantId });
+  try {
+    const claim = await Claim.findOne({
+      _id: req.params.id,
+      parentId: req.tenantId,
+    });
 
-        if (!claim) {
-            return res.status(404).json({ message: 'Claim not found' });
-        }
-
-        const reportPath = await pdfService.generateClaimReport(claim);
-
-        claim.finalReport = {
-            reportDate: new Date(),
-            reportFile: reportPath,
-            reportStatus: 'generated'
-        };
-
-        await claim.save();
-
-        res.json({ reportUrl: reportPath });
-
-    } catch (error) {
-        console.error(error);
-        res.status(500).json({ message: 'Server Error', error: error.message });
+    if (!claim) {
+      return res.status(404).json({ message: "Claim not found" });
     }
+
+    const reportPath = await pdfService.generateClaimReport(claim);
+
+    claim.finalReport = {
+      reportDate: new Date(),
+      reportFile: reportPath,
+      reportStatus: "generated",
+    };
+
+    await claim.save();
+
+    res.json({ reportUrl: reportPath });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: "Server Error", error: error.message });
+  }
 };
 
 module.exports = {
-    createClaim,
-    getClaims,
-    getClaimById,
-    updateClaimStatus,
-    addPart,
-    generateReport
+  createClaim,
+  getClaims,
+  getClaimById,
+  updateClaim,
+  updateClaimStatus,
+  addPart,
+  generateReport,
 };

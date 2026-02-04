@@ -5,7 +5,7 @@ export function middleware(request) {
   const { pathname } = request.nextUrl;
 
   // Protected routes that require authentication
-  const protectedRoutes = ["/dashboard", "/staff-management"];
+  const protectedRoutes = ["/dashboard", "/staff-management", "/claims"];
   const isProtectedRoute = protectedRoutes.some((route) =>
     pathname.startsWith(route),
   );
@@ -33,5 +33,10 @@ export function middleware(request) {
 }
 
 export const config = {
-  matcher: ["/dashboard/:path*", "/staff-management/:path*", "/login"],
+  matcher: [
+    "/dashboard/:path*",
+    "/staff-management/:path*",
+    "/claims/:path*",
+    "/login",
+  ],
 };

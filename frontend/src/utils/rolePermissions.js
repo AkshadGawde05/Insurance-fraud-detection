@@ -29,7 +29,7 @@ export const ROLE_PERMISSIONS = {
       "/staff-management",
       "/staff-management/users",
       "agement/add",
-      "/dashboard/claims",
+      "/claims",
       "/dashboard/gst",
       "/dashboard/notes",
       "/dashboard/policies",
@@ -71,7 +71,7 @@ export const ROLE_PERMISSIONS = {
     canManageTax: false,
     pages: [
       "/dashboard",
-      "/dashboard/claims",
+      "/claims",
       "/dashboard/gst",
       "/dashboard/notes",
       "/dashboard/policies",
