@@ -806,6 +806,107 @@ const generateReport = async (req, res) => {
   }
 };
 
+// Upload document
+const uploadDocument = async (req, res) => {
+  try {
+    console.log("=== DOCUMENT UPLOAD REQUEST ===");
+    console.log("Body:", req.body);
+    console.log("File:", req.file);
+    console.log("Params:", req.params);
+    console.log("User:", req.user);
+    console.log("TenantId:", req.tenantId);
+
+    const { documentType } = req.body;
+    const claimId = req.params.id;
+
+    if (!req.file) {
+      return res.status(400).json({ message: "No file uploaded" });
+    }
+
+    if (!documentType) {
+      return res.status(400).json({ message: "Document type is required" });
+    }
+
+    // Find the claim - try with and without parentId
+    let claim;
+    if (req.tenantId) {
+      claim = await Claim.findOne({
+        _id: claimId,
+        parentId: req.tenantId,
+      });
+    } else {
+      claim = await Claim.findById(claimId);
+    }
+
+    if (!claim) {
+      return res.status(404).json({ message: "Claim not found" });
+    }
+
+    // Create document metadata
+    const documentData = {
+      type: documentType,
+      fileName: req.file.filename,
+      fileUrl: `/uploads/claims/${claimId}/${req.file.filename}`,
+      mimeType: req.file.mimetype,
+      size: req.file.size,
+      status: "pending",
+      uploadedAt: new Date(),
+      uploadedBy: req.user?.name || "User",
+    };
+
+    // Check if document of this type already exists
+    const existingDocIndex = claim.documents.findIndex(
+      (doc) => doc.type === documentType,
+    );
+
+    if (existingDocIndex !== -1) {
+      // Update existing document and increment version
+      claim.documents[existingDocIndex] = {
+        ...documentData,
+        version: claim.documents[existingDocIndex].version + 1,
+      };
+    } else {
+      // Add new document
+      claim.documents.push(documentData);
+    }
+
+    await claim.save();
+
+    res.status(200).json({
+      message: "Document uploaded successfully",
+      document: documentData,
+    });
+  } catch (error) {
+    console.error("Document upload error:", error);
+    res.status(500).json({
+      message: "Failed to upload document",
+      error: error.message,
+    });
+  }
+};
+
+// Get all documents for a claim
+const getClaimDocuments = async (req, res) => {
+  try {
+    const claim = await Claim.findOne({
+      _id: req.params.id,
+      parentId: req.tenantId,
+    });
+
+    if (!claim) {
+      return res.status(404).json({ message: "Claim not found" });
+    }
+
+    res.json({ documents: claim.documents || [] });
+  } catch (error) {
+    console.error("Get documents error:", error);
+    res.status(500).json({
+      message: "Failed to fetch documents",
+      error: error.message,
+    });
+  }
+};
+
 module.exports = {
   createClaim,
   getClaims,
@@ -814,4 +915,6 @@ module.exports = {
   updateClaimStatus,
   addPart,
   generateReport,
+  uploadDocument,
+  getClaimDocuments,
 };

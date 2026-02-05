@@ -8,8 +8,11 @@ const {
   updateClaimStatus,
   addPart,
   generateReport,
+  uploadDocument,
+  getClaimDocuments,
 } = require("../controllers/claimController");
 const { protect } = require("../middleware/authMiddleware");
+const { upload, validateFileSize } = require("../middleware/uploadMiddleware");
 
 console.log("Claim Routes Loaded");
 
@@ -22,5 +25,11 @@ router.route("/:id/status").put(protect, updateClaimStatus);
 router.route("/:id/parts").post(protect, addPart);
 
 router.route("/:id/report").post(protect, generateReport);
+
+// Document upload routes
+router
+  .route("/:id/documents")
+  .post(protect, upload.single("document"), validateFileSize, uploadDocument)
+  .get(protect, getClaimDocuments);
 
 module.exports = router;

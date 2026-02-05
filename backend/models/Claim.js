@@ -96,16 +96,24 @@ const claimSchema = mongoose.Schema(
     },
     documents: [
       {
-        type: { type: String }, // FIR, Medical Bills, etc.
+        type: { type: String, required: true }, // AADHAAR, RC, DL, POLICY
         fileName: String,
         fileUrl: String,
+
+        mimeType: String, // application/pdf, image/png
+        size: Number, // bytes
+
         status: {
           type: String,
-          enum: ["verified", "pending", "rejected"],
+          enum: ["pending", "verified", "rejected"],
           default: "pending",
         },
+
+        version: { type: Number, default: 1 },
+
         uploadedAt: { type: Date, default: Date.now },
         uploadedBy: String,
+
         verifiedAt: Date,
         verifiedBy: String,
       },

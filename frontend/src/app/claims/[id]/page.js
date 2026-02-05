@@ -82,6 +82,7 @@ export default function ClaimDetailPage({ params }) {
 
   useEffect(() => {
     fetchClaimDetails();
+    fetchDocuments();
   }, [id]);
 
   const fetchClaimDetails = async () => {
@@ -89,12 +90,29 @@ export default function ClaimDetailPage({ params }) {
       const { data } = await api.get(`/claims/${id}`);
       console.log("Fetched claim data:", data);
       setClaim(data);
+
       // Map claim data to form fields
+      const surveyorData = data.surveyorAssessment || {};
+      const drivingLicense = surveyorData.drivingLicense || {};
+
       setFormData({
         ...formData,
         policyNumber: data.insurance?.insuranceId || "",
         insuredName: data.insurance?.insuredPerson || "",
         mobileNumber: data.customer?.phone || "",
+
+        // Vehicle/Driving License Details
+        vehicleNumber: drivingLicense.vehicleNumber || "",
+        licenseNumber: drivingLicense.licenseNumber || "",
+        licenseHolderName: drivingLicense.nameOfLicenseHolder || "",
+        dateOfBirth: drivingLicense.dateOfBirth || "",
+        fatherHusbandName: drivingLicense.fatherHusbandName || "",
+        licenseHolderAddress: drivingLicense.addressOfLicenseHolder || "",
+        licenseIssueDate: drivingLicense.licenseIssueDate || "",
+        licenseExpiryDate: drivingLicense.licenseExpiryDate || "",
+        vehicleClass: drivingLicense.vehicleClass || "",
+        stateCode: drivingLicense.stateCode || "",
+        licenseType: drivingLicense.licenseType || "",
       });
     } catch (error) {
       console.error("Failed to fetch claim", error);
@@ -104,6 +122,66 @@ export default function ClaimDetailPage({ params }) {
       );
     } finally {
       setLoading(false);
+    }
+  };
+
+  const fetchDocuments = async () => {
+    try {
+      const { data } = await api.get(`/claims/${id}/documents`);
+      setDocuments(data.documents || []);
+    } catch (error) {
+      console.error("Failed to fetch documents:", error);
+    }
+  };
+
+  const handleDocumentUpload = async (file, documentType) => {
+    try {
+      // Validate file type
+      const allowedExtensions = ["pdf", "png", "jpg", "jpeg"];
+      const fileExt = file.name.split(".").pop().toLowerCase();
+
+      if (!allowedExtensions.includes(fileExt)) {
+        alert("Only PDF, PNG, JPG files are allowed");
+        return;
+      }
+
+      // Validate file size based on document type
+      const sizeLimit =
+        documentType === "FIR_COPY" || documentType === "POLICY"
+          ? 5 * 1024 * 1024 // 5MB
+          : 2 * 1024 * 1024; // 2MB
+
+      if (file.size > sizeLimit) {
+        const limitMB = sizeLimit / (1024 * 1024);
+        alert(`File size exceeds ${limitMB}MB limit for ${documentType}`);
+        return;
+      }
+
+      // Create form data
+      const formData = new FormData();
+      formData.append("document", file);
+      formData.append("documentType", documentType);
+
+      console.log(`Uploading ${documentType}:`, file.name);
+
+      // Upload file
+      const response = await api.post(`/claims/${id}/documents`, formData, {
+        headers: {
+          "Content-Type": "multipart/form-data",
+        },
+      });
+
+      console.log("Upload response:", response.data);
+      alert(`${documentType} uploaded successfully`);
+
+      // Refresh documents list
+      fetchDocuments();
+    } catch (error) {
+      console.error("Document upload error:", error);
+      alert(
+        "Failed to upload document: " +
+          (error.response?.data?.message || error.message),
+      );
     }
   };
 
@@ -270,6 +348,46 @@ export default function ClaimDetailPage({ params }) {
       console.error("Policy details update error:", error);
       alert(
         "Failed to update policy details: " +
+          (error.response?.data?.message || error.message),
+      );
+    }
+  };
+
+  const handleSubmitVehicleDetails = async () => {
+    try {
+      const updateData = {
+        surveyorAssessment: {
+          drivingLicense: {
+            vehicleNumber: formData.vehicleNumber || "",
+            licenseNumber: formData.licenseNumber || "",
+            nameOfLicenseHolder: formData.licenseHolderName || "",
+            dateOfBirth: formData.dateOfBirth || null,
+            fatherHusbandName: formData.fatherHusbandName || "",
+            addressOfLicenseHolder: formData.licenseHolderAddress || "",
+            licenseIssueDate: formData.licenseIssueDate || null,
+            licenseExpiryDate: formData.licenseExpiryDate || null,
+            vehicleClass: formData.vehicleClass || "",
+            stateCode: formData.stateCode || "",
+            licenseType: formData.licenseType || "",
+          },
+        },
+      };
+
+      console.log(
+        "Sending vehicle details:",
+        JSON.stringify(updateData, null, 2),
+      );
+
+      const response = await api.put(`/claims/${id}`, updateData);
+
+      console.log("Vehicle details response:", response.data);
+
+      alert("Vehicle details updated successfully");
+      fetchClaimDetails();
+    } catch (error) {
+      console.error("Vehicle details update error:", error);
+      alert(
+        "Failed to update vehicle details: " +
           (error.response?.data?.message || error.message),
       );
     }
@@ -1297,27 +1415,7 @@ export default function ClaimDetailPage({ params }) {
                 </div>
 
                 <button
-                  onClick={async () => {
-                    try {
-                      await api.put(`/claims/${id}`, {
-                        drivingLicense: {
-                          licenseNumber: formData.licenseNumber,
-                          holderName: formData.licenseHolderName,
-                          dateOfBirth: formData.dateOfBirth,
-                          fatherHusbandName: formData.fatherHusbandName,
-                          address: formData.licenseHolderAddress,
-                          issueDate: formData.licenseIssueDate,
-                          expiryDate: formData.licenseExpiryDate,
-                          vehicleClass: formData.vehicleClass,
-                          stateCode: formData.stateCode,
-                          licenseType: formData.licenseType,
-                        },
-                      });
-                      alert("Driving license details updated successfully");
-                    } catch (error) {
-                      alert("Failed to update driving license details");
-                    }
-                  }}
+                  onClick={handleSubmitVehicleDetails}
                   className="mt-6 px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-medium"
                 >
                   Update Driving License Details
@@ -1339,84 +1437,200 @@ export default function ClaimDetailPage({ params }) {
                         Status
                       </th>
                       <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        File Info
+                      </th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                         Actions
                       </th>
                     </tr>
                   </thead>
                   <tbody className="bg-white divide-y divide-gray-200">
                     {[
-                      { type: "Aadhaar", status: "Pending Document" },
-                      { type: "Pan Card", status: "Pending Document" },
-                      { type: "Tax Receipt", status: "Pending Document" },
-                      { type: "Sales Invoice", status: "Pending Document" },
-                      { type: "DL", status: "Pending Document" },
-                      { type: "Insurance", status: "Pending Document" },
-                      { type: "Claim Form", status: "Pending Document" },
-                      { type: "Claim Intimation", status: "Pending Document" },
+                      { type: "AADHAAR", label: "Aadhaar", maxSize: "2MB" },
+                      { type: "PAN", label: "Pan Card", maxSize: "2MB" },
                       {
-                        type: "Satisfaction Voucher",
-                        status: "Pending Document",
+                        type: "TAX_RECEIPT",
+                        label: "Tax Receipt",
+                        maxSize: "2MB",
                       },
-                      { type: "FIR Copy", status: "No FIR Copy" },
-                      { type: "Payment Receipt", status: "Pending Document" },
-                      { type: "Final Bill", status: "Pending Document" },
-                    ].map((doc, index) => (
-                      <tr
-                        key={index}
-                        className={index % 2 === 0 ? "bg-white" : "bg-gray-50"}
-                      >
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-700">
-                          {doc.type}
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm">
-                          <div className="flex items-center gap-2">
-                            <svg
-                              className="w-4 h-4 text-red-500"
-                              fill="currentColor"
-                              viewBox="0 0 20 20"
-                            >
-                              <path
-                                fillRule="evenodd"
-                                d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z"
-                                clipRule="evenodd"
-                              />
-                            </svg>
-                            <span className="text-gray-500">{doc.status}</span>
-                          </div>
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm">
-                          <label className="cursor-pointer">
-                            <input
-                              type="file"
-                              className="hidden"
-                              onChange={(e) => {
-                                const file = e.target.files[0];
-                                if (file) {
-                                  console.log(
-                                    `Uploading ${doc.type}:`,
-                                    file.name,
-                                  );
-                                  // Handle file upload
+                      {
+                        type: "SALES_INVOICE",
+                        label: "Sales Invoice",
+                        maxSize: "2MB",
+                      },
+                      { type: "DL", label: "Driving License", maxSize: "2MB" },
+                      { type: "INSURANCE", label: "Insurance", maxSize: "5MB" },
+                      {
+                        type: "CLAIM_FORM",
+                        label: "Claim Form",
+                        maxSize: "5MB",
+                      },
+                      {
+                        type: "CLAIM_INTIMATION",
+                        label: "Claim Intimation",
+                        maxSize: "5MB",
+                      },
+                      {
+                        type: "SATISFACTION_VOUCHER",
+                        label: "Satisfaction Voucher",
+                        maxSize: "2MB",
+                      },
+                      { type: "FIR_COPY", label: "FIR Copy", maxSize: "5MB" },
+                      {
+                        type: "PAYMENT_RECEIPT",
+                        label: "Payment Receipt",
+                        maxSize: "2MB",
+                      },
+                      {
+                        type: "FINAL_BILL",
+                        label: "Final Bill",
+                        maxSize: "5MB",
+                      },
+                    ].map((docType, index) => {
+                      const uploadedDoc = documents.find(
+                        (d) => d.type === docType.type,
+                      );
+
+                      return (
+                        <tr
+                          key={index}
+                          className={
+                            index % 2 === 0 ? "bg-white" : "bg-gray-50"
+                          }
+                        >
+                          <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-700">
+                            {docType.label}
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm">
+                            <div className="flex items-center gap-2">
+                              {uploadedDoc ? (
+                                <>
+                                  <svg
+                                    className="w-4 h-4 text-green-500"
+                                    fill="currentColor"
+                                    viewBox="0 0 20 20"
+                                  >
+                                    <path
+                                      fillRule="evenodd"
+                                      d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z"
+                                      clipRule="evenodd"
+                                    />
+                                  </svg>
+                                  <span className="text-green-700">
+                                    {uploadedDoc.status === "verified"
+                                      ? "Verified"
+                                      : "Uploaded"}
+                                  </span>
+                                </>
+                              ) : (
+                                <>
+                                  <svg
+                                    className="w-4 h-4 text-red-500"
+                                    fill="currentColor"
+                                    viewBox="0 0 20 20"
+                                  >
+                                    <path
+                                      fillRule="evenodd"
+                                      d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z"
+                                      clipRule="evenodd"
+                                    />
+                                  </svg>
+                                  <span className="text-gray-500">
+                                    Pending Document
+                                  </span>
+                                </>
+                              )}
+                            </div>
+                          </td>
+                          <td className="px-6 py-4 text-sm text-gray-500">
+                            {uploadedDoc ? (
+                              <div>
+                                <div className="text-xs text-gray-700">
+                                  {uploadedDoc.fileName}
+                                </div>
+                                <div className="text-xs text-gray-400">
+                                  Size: {(uploadedDoc.size / 1024).toFixed(1)}{" "}
+                                  KB
+                                </div>
+                              </div>
+                            ) : (
+                              <span className="text-xs text-gray-400">
+                                Max {docType.maxSize} • PDF, PNG, JPG
+                              </span>
+                            )}
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm">
+                            <div className="flex items-center gap-3">
+                              {/* View Icon - Only show if document exists */}
+                              {uploadedDoc && (
+                                <a
+                                  href={`http://localhost:5000${uploadedDoc.fileUrl}`}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="cursor-pointer"
+                                  title="View document"
+                                >
+                                  <svg
+                                    className="w-5 h-5 text-green-600 hover:text-green-700"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    viewBox="0 0 24 24"
+                                  >
+                                    <path
+                                      strokeLinecap="round"
+                                      strokeLinejoin="round"
+                                      strokeWidth={2}
+                                      d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
+                                    />
+                                    <path
+                                      strokeLinecap="round"
+                                      strokeLinejoin="round"
+                                      strokeWidth={2}
+                                      d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"
+                                    />
+                                  </svg>
+                                </a>
+                              )}
+
+                              {/* Upload Icon */}
+                              <label
+                                className="cursor-pointer"
+                                title={
+                                  uploadedDoc
+                                    ? "Replace document"
+                                    : "Upload document"
                                 }
-                              }}
-                            />
-                            <svg
-                              className="w-5 h-5 text-blue-600 hover:text-blue-700"
-                              fill="none"
-                              stroke="currentColor"
-                              viewBox="0 0 24 24"
-                            >
-                              <path
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                strokeWidth={2}
-                                d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"
-                              />
-                            </svg>
-                          </label>
-                        </td>
-                      </tr>
-                    ))}
+                              >
+                                <input
+                                  type="file"
+                                  className="hidden"
+                                  accept=".pdf,.png,.jpg,.jpeg"
+                                  onChange={(e) => {
+                                    const file = e.target.files[0];
+                                    if (file) {
+                                      handleDocumentUpload(file, docType.type);
+                                    }
+                                  }}
+                                />
+                                <svg
+                                  className="w-5 h-5 text-blue-600 hover:text-blue-700"
+                                  fill="none"
+                                  stroke="currentColor"
+                                  viewBox="0 0 24 24"
+                                >
+                                  <path
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                    strokeWidth={2}
+                                    d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"
+                                  />
+                                </svg>
+                              </label>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
