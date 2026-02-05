@@ -87,6 +87,7 @@ const claimSchema = mongoose.Schema(
         },
         notes: String,
         attachments: [String],
+        ipAddress: String,
       },
     ],
     currentStatus: {

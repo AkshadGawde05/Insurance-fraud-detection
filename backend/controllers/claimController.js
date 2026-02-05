@@ -5,14 +5,12 @@ const emailService = require("../services/emailService");
 const smsService = require("../services/smsService");
 const damageCalculator = require("../utils/damageCalculator");
 const { mapClaimToReportData } = require("../services/reportDataMapper");
+const { getClientIp } = require("../utils/ipExtractor");
 const {
   generatePDFReport,
   savePDFToFile,
 } = require("../services/pdfGenerator");
 
-// @desc    Create a new claim
-// @route   POST /api/claims
-// @access  Private
 const createClaim = async (req, res) => {
   try {
     const {
@@ -22,6 +20,7 @@ const createClaim = async (req, res) => {
       incident, // Object with date, reason, claimAmount, location
       currentStatus,
     } = req.body;
+    const clientIp = getClientIp(req);
 
     // Validation
     if (!claimId) {
@@ -91,6 +90,7 @@ const createClaim = async (req, res) => {
           },
           notes: "Claim created",
           attachments: [],
+          ipAddress: clientIp,
         },
       ],
     });
@@ -757,6 +757,8 @@ const updateClaim = async (req, res) => {
 const updateClaimStatus = async (req, res) => {
   try {
     const { status, notes } = req.body;
+    const clientIp = getClientIp(req);
+    
     const claim = await Claim.findOne({
       _id: req.params.id,
       parentId: req.tenantId,
@@ -771,6 +773,7 @@ const updateClaimStatus = async (req, res) => {
           name: req.user.firstName,
         },
         notes,
+        ipAddress: clientIp,
       });
 
       await claim.save();
@@ -1101,6 +1104,53 @@ const getClaimDocuments = async (req, res) => {
   }
 };
 
+// @desc    Get claim activity logs
+// @route   GET /api/claims/:id/logs
+// @access  Private
+const getClaimLogs = async (req, res) => {
+  try {
+    const claim = await Claim.findOne({
+      _id: req.params.id,
+      parentId: req.tenantId,
+    })
+    .populate('timeline.changedBy.userId', 'firstName lastName email')
+    .lean();
+
+    if (!claim) {
+      return res.status(404).json({ message: "Claim not found" });
+    }
+
+    // Authorization check
+    const userType = req.user.type;
+    const userId = req.user._id.toString();
+    
+    if (!['admin', 'superadmin', 'owner'].includes(userType)) {
+      const isAssignedToUser = claim.assignedTo?.toString() === userId;
+      const isUnassigned = !claim.assignedTo;
+      
+      if (!isAssignedToUser && !isUnassigned) {
+        return res.status(403).json({ message: "You are not authorized to view these logs" });
+      }
+    }
+
+    // Format timeline data for frontend
+    const logs = claim.timeline.map(entry => ({
+      changedAt: entry.changedAt,
+      claimId: claim.claimId,
+      user: entry.changedBy?.name || 'System',
+      action: entry.status,
+      description: entry.notes || `Status changed to ${entry.status}`,
+      changes: entry.changes || null,
+      ipAddress: entry.ipAddress || 'N/A',
+    }));
+
+    res.json(logs);
+  } catch (error) {
+    console.error('Error fetching claim logs:', error);
+    res.status(500).json({ message: "Failed to fetch logs", error: error.message });
+  }
+};
+
 module.exports = {
   createClaim,
   getClaims,
@@ -1111,4 +1161,5 @@ module.exports = {
   generateReport,
   uploadDocument,
   getClaimDocuments,
+  getClaimLogs,
 };

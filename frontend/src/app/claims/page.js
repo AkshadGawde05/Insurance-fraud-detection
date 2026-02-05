@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useAuth } from "../../context/AuthContext";
 import api from "../../services/api";
 import CreateClaimModal from "../../components/modals/CreateClaimModal";
+import LogsModal from "../../components/modals/LogsModal";
 import {
   exportToCSV,
   exportToExcel,
@@ -24,6 +25,8 @@ export default function ClaimsPage() {
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
   const [showCreateModal, setShowCreateModal] = useState(false);
+  const [showLogsModal, setShowLogsModal] = useState(false);
+  const [selectedClaimForLogs, setSelectedClaimForLogs] = useState(null);
   const [assignableUsers, setAssignableUsers] = useState([]);
   const itemsPerPage = 10;
 
@@ -46,6 +49,7 @@ export default function ClaimsPage() {
   useEffect(() => {
     filterClaims();
     setCurrentPage(1);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchTerm, statusFilter, startDate, endDate, claims]);
 
   const fetchClaims = async () => {
@@ -192,6 +196,11 @@ export default function ClaimsPage() {
     } catch (err) {
       alert(err.response?.data?.message || "Failed to assign claim");
     }
+  };
+
+  const handleViewLogs = (claimId) => {
+    setSelectedClaimForLogs(claimId);
+    setShowLogsModal(true);
   };
 
   if (loading) {
@@ -574,9 +583,7 @@ export default function ClaimsPage() {
 
                           {/* View Logs */}
                           <button
-                            onClick={() =>
-                              (window.location.href = `/claims/${claim._id}/logs`)
-                            }
+                            onClick={() => handleViewLogs(claim._id)}
                             className="text-gray-600 hover:text-gray-900"
                             title="View logs"
                           >
@@ -684,6 +691,13 @@ export default function ClaimsPage() {
           fetchClaims();
           setShowCreateModal(false);
         }}
+      />
+
+      {/* Logs Modal */}
+      <LogsModal
+        isOpen={showLogsModal}
+        onClose={() => setShowLogsModal(false)}
+        claimId={selectedClaimForLogs}
       />
     </div>
   );

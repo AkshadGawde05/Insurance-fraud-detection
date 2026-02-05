@@ -10,6 +10,7 @@ const {
   generateReport,
   uploadDocument,
   getClaimDocuments,
+  getClaimLogs,
 } = require("../controllers/claimController");
 const { protect } = require("../middleware/authMiddleware");
 const { upload, validateFileSize } = require("../middleware/uploadMiddleware");
@@ -29,6 +30,8 @@ router.route("/:id/status").put(protect, updateClaimStatus);
 router.route("/:id/parts").post(protect, addPart);
 
 router.route("/:id/report").post(protect, generateReport);
+
+router.route("/:id/logs").get(protect, getClaimLogs);
 
 // Document upload routes
 router
