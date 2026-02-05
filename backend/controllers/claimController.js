@@ -4,7 +4,11 @@ const User = require("../models/User");
 const emailService = require("../services/emailService");
 const smsService = require("../services/smsService");
 const damageCalculator = require("../utils/damageCalculator");
-const pdfService = require("../services/pdfService");
+const { mapClaimToReportData } = require("../services/reportDataMapper");
+const {
+  generatePDFReport,
+  savePDFToFile,
+} = require("../services/pdfGenerator");
 
 // @desc    Create a new claim
 // @route   POST /api/claims
@@ -114,21 +118,47 @@ const createClaim = async (req, res) => {
   }
 };
 
-// @desc    Get all claims (filtered by tenant)
+// @desc    Get all claims (filtered by tenant and user role - data isolation)
 // @route   GET /api/claims
 // @access  Private
 const getClaims = async (req, res) => {
   try {
-    const claims = await Claim.find({ parentId: req.tenantId }).sort({
-      createdAt: -1,
-    });
+    const userType = req.user.type; // 'admin', 'superadmin', 'owner', 'manager'
+    const userId = req.user._id.toString();
+
+    let query = { parentId: req.tenantId };
+
+    // Data isolation logic:
+    // - Admin/Superadmin/Owner: Can see all claims
+    // - Manager/Others: Can only see unassigned claims or claims assigned to them
+    if (!["admin", "superadmin", "owner"].includes(userType)) {
+      query.$or = [
+        { assignedTo: userId },
+        { assignedTo: null },
+        { assignedTo: { $exists: false } },
+      ];
+    }
+
+    console.log(
+      `Fetching claims for user: ${req.user.firstName} (${userType}) with query:`,
+      JSON.stringify(query, null, 2),
+    );
+
+    const claims = await Claim.find(query)
+      .populate("customer.id", "firstName lastName email phone")
+      .populate("insurance.id", "policyTitle sumAssured")
+      .populate("assignedTo", "firstName lastName email type")
+      .sort({ createdAt: -1 });
+
+    console.log(`Retrieved ${claims.length} claims`);
     res.json(claims);
   } catch (error) {
+    console.error("Error fetching claims:", error);
     res.status(500).json({ message: "Server Error" });
   }
 };
 
-// @desc    Get single claim
+// @desc    Get single claim (with authorization check)
 // @route   GET /api/claims/:id
 // @access  Private
 const getClaimById = async (req, res) => {
@@ -136,13 +166,32 @@ const getClaimById = async (req, res) => {
     const claim = await Claim.findOne({
       _id: req.params.id,
       parentId: req.tenantId,
-    });
+    })
+      .populate("customer.id", "firstName lastName email phone")
+      .populate("insurance.id", "policyTitle sumAssured")
+      .populate("assignedTo", "firstName lastName email type");
 
-    if (claim) {
-      res.json(claim);
-    } else {
-      res.status(404).json({ message: "Claim not found" });
+    if (!claim) {
+      return res.status(404).json({ message: "Claim not found" });
     }
+
+    // Authorization check - only admin can view all, others can only view their assigned claims
+    const userType = req.user.type;
+    const userId = req.user._id.toString();
+
+    if (!["admin", "superadmin", "owner"].includes(userType)) {
+      // Non-admin users can only view claims assigned to them or unassigned claims
+      const isAssignedToUser = claim.assignedTo?._id?.toString() === userId;
+      const isUnassigned = !claim.assignedTo;
+
+      if (!isAssignedToUser && !isUnassigned) {
+        return res
+          .status(403)
+          .json({ message: "You are not authorized to view this claim" });
+      }
+    }
+
+    res.json(claim);
   } catch (error) {
     res.status(500).json({ message: "Server Error" });
   }
@@ -158,6 +207,11 @@ const updateClaim = async (req, res) => {
 
     // Build update object for MongoDB
     const updateObject = {};
+
+    // Handle assignedTo directly (top-level field)
+    if (updates.assignedTo !== undefined) {
+      updateObject.assignedTo = updates.assignedTo || null;
+    }
 
     // Handle nested updates using dot notation
     if (updates.customer) {
@@ -783,18 +837,158 @@ const generateReport = async (req, res) => {
     const claim = await Claim.findOne({
       _id: req.params.id,
       parentId: req.tenantId,
-    });
+    })
+      .populate("customer.id", "firstName lastName email phone")
+      .populate("insurance.id", "policyTitle sumAssured")
+      .lean();
 
     if (!claim) {
       return res.status(404).json({ message: "Claim not found" });
     }
 
-    const reportPath = await pdfService.generateClaimReport(claim);
+    // Transform claim data using correct schema paths
+    const reportData = mapClaimToReportData({
+      claimNumber: claim.claimId,
+      reportDate: new Date(),
+      policy: {
+        policyNumber:
+          claim.surveyorAssessment?.policyDetails?.policyNumber || "N/A",
+        idvValue:
+          claim.surveyorAssessment?.policyDetails?.insuredDeclaredValue || 0,
+        startDate: claim.surveyorAssessment?.policyDetails?.insuranceStartDate,
+        endDate: claim.surveyorAssessment?.policyDetails?.insuranceExpiryDate,
+        insurerOfficeAddress:
+          claim.surveyorAssessment?.policyDetails?.issuingOfficeAddress,
+      },
+      claimant: {
+        name:
+          claim.surveyorAssessment?.policyDetails?.nameOfInsured ||
+          claim.customer?.firstName,
+        address:
+          claim.surveyorAssessment?.policyDetails?.addressOfInsured ||
+          claim.customer?.address,
+        phone:
+          claim.surveyorAssessment?.policyDetails?.mobileNo ||
+          claim.customer?.phone,
+      },
+      vehicle: {
+        ownerName: claim.surveyorAssessment?.policyDetails?.nameOfInsured,
+        registrationNumber: claim.surveyorAssessment?.policyDetails?.vehicleNo,
+        registrationDate: claim.surveyorAssessment?.policyDetails
+          ?.yearOfManufacture
+          ? new Date(
+              claim.surveyorAssessment.policyDetails.yearOfManufacture,
+              0,
+              1,
+            )
+          : null,
+        chassisNumber: claim.surveyorAssessment?.policyDetails?.chassisNo,
+        engineNumber: claim.surveyorAssessment?.policyDetails?.engineNo,
+        make: claim.surveyorAssessment?.policyDetails?.make,
+        model: claim.surveyorAssessment?.policyDetails?.model,
+      },
+      accident: {
+        date: claim.incident?.date,
+        time: claim.incident?.date
+          ? new Date(claim.incident.date).toLocaleTimeString("en-IN")
+          : "",
+        place:
+          claim.incident?.location?.address || claim.incident?.location?.city,
+        cause: claim.incident?.description || claim.incident?.reason,
+        driver: {
+          name: claim.surveyorAssessment?.drivingLicense?.nameOfLicenseHolder,
+          licenseNumber:
+            claim.surveyorAssessment?.drivingLicense?.licenseNumber,
+          licenseIssueDate:
+            claim.surveyorAssessment?.drivingLicense?.licenseIssueDate,
+          licenseValidUpto:
+            claim.surveyorAssessment?.drivingLicense?.licenseExpiryDate,
+          licenseType: claim.surveyorAssessment?.drivingLicense?.licenseType,
+        },
+      },
+      surveyor: {
+        dateOfVisit:
+          claim.surveyorAssessment?.surveyDate ||
+          claim.surveyorAssessment?.dateOfVisits,
+        numberOfPhotos: claim.surveyorAssessment?.fees?.numberOfPhotos || 0,
+        fees: {
+          professional: claim.surveyorAssessment?.fees?.professional || 0,
+          reinspection: claim.surveyorAssessment?.fees?.reinspection || 0,
+          parking: claim.surveyorAssessment?.fees?.halting || 0,
+          conveyanceFinal:
+            claim.surveyorAssessment?.fees?.conveyanceChargesFinal || 0,
+          conveyanceReinspection:
+            claim.surveyorAssessment?.fees?.conveyanceChargesReinspection || 0,
+          ratePerKm: claim.surveyorAssessment?.fees?.ratePerKmFinal || 0,
+          ratePerPhoto: claim.surveyorAssessment?.fees?.ratePerPhotograph || 0,
+        },
+        taxes: {
+          fpi: 0,
+          cgst: claim.surveyorAssessment?.taxes?.cgst || 0,
+          sgst: claim.surveyorAssessment?.taxes?.sgst || 0,
+          igst: claim.surveyorAssessment?.taxes?.igst || 0,
+        },
+        bankDetails: {
+          name: claim.surveyorAssessment?.bankDetails?.bankName,
+          branch: claim.surveyorAssessment?.bankDetails?.branchName,
+          address: claim.surveyorAssessment?.bankDetails?.branchAddress,
+          accountNumber: claim.surveyorAssessment?.bankDetails?.accountNumber,
+          ifscCode: claim.surveyorAssessment?.bankDetails?.ifscCode,
+          panNumber: "N/A",
+          idNumber: claim.surveyorAssessment?.bankDetails?.idNo,
+          gstin: claim.surveyorAssessment?.bankDetails?.gstin,
+        },
+      },
+      assessment: {
+        damageItems: (claim.surveyorAssessment?.partsReplaced || []).map(
+          (part) => ({
+            partName: part.partName,
+            material: part.make || "OEM",
+            estimatedCost: part.unitPrice * part.quantity,
+            assessedCost: part.unitPrice * part.quantity,
+            taxRate: part.gst?.rate || 0,
+            taxAmount: part.gst?.amount || 0,
+            totalAmount: part.totalCost || 0,
+            depreciationRate: part.depreciationAmount
+              ? (
+                  (part.depreciationAmount / (part.unitPrice * part.quantity)) *
+                  100
+                ).toFixed(0)
+              : 0,
+            depreciationAmount: part.depreciationAmount || 0,
+            finalAmount: part.netPartPrice || part.totalCost,
+          }),
+        ),
+        labourItems: (claim.surveyorAssessment?.partsReplaced || [])
+          .filter((part) => part.labourCost > 0 || part.paintCost > 0)
+          .map((part) => ({
+            description: part.paintCost
+              ? `Painting - ${part.partName}`
+              : `Labour for ${part.partName}`,
+            estimatedCost: (part.labourCost || 0) + (part.paintCost || 0),
+            assessedCost: (part.labourCost || 0) + (part.paintCost || 0),
+            taxRate: 0,
+            taxAmount: 0,
+            totalAmount: (part.labourCost || 0) + (part.paintCost || 0),
+            depreciationRate: 0,
+            depreciationAmount: 0,
+            finalAmount: (part.labourCost || 0) + (part.paintCost || 0),
+          })),
+        excessAmount: 0,
+      },
+    });
+
+    // Generate PDF using Puppeteer
+    const pdfBuffer = await generatePDFReport("claim-report", reportData);
+
+    // Save PDF to file system
+    const fileName = `claim-report-${claim.claimId}-${Date.now()}`;
+    const reportPath = await savePDFToFile(pdfBuffer, fileName);
 
     claim.finalReport = {
       reportDate: new Date(),
       reportFile: reportPath,
-      reportStatus: "generated",
+      reportStatus: "completed",
     };
 
     await claim.save();

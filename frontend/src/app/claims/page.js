@@ -24,11 +24,24 @@ export default function ClaimsPage() {
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
   const [showCreateModal, setShowCreateModal] = useState(false);
+  const [assignableUsers, setAssignableUsers] = useState([]);
   const itemsPerPage = 10;
 
   useEffect(() => {
     fetchClaims();
+    fetchAssignableUsers();
   }, []);
+
+  const fetchAssignableUsers = async () => {
+    try {
+      const { data } = await api.get("/users?roles=manager,admin");
+      console.log("Assignable users fetched:", data);
+      setAssignableUsers(Array.isArray(data) ? data : data.users || []);
+    } catch (err) {
+      console.error("Failed to fetch assignable users:", err);
+      setAssignableUsers([]);
+    }
+  };
 
   useEffect(() => {
     filterClaims();
@@ -170,6 +183,15 @@ export default function ClaimsPage() {
       () => alert("Link copied to clipboard!"),
       () => alert("Failed to copy link"),
     );
+  };
+
+  const handleAssignUser = async (claimId, userId) => {
+    try {
+      await api.patch(`/claims/${claimId}`, { assignedTo: userId });
+      fetchClaims();
+    } catch (err) {
+      alert(err.response?.data?.message || "Failed to assign claim");
+    }
   };
 
   if (loading) {
@@ -381,9 +403,55 @@ export default function ClaimsPage() {
                         </span>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
-                        <div className="text-sm text-gray-900">
-                          {claim.assignedTo || "Unassigned"}
+                        <div className="relative inline-block w-40 group">
+                          <select
+                            value={claim.assignedTo?._id || ""}
+                            onChange={(e) =>
+                              handleAssignUser(claim._id, e.target.value)
+                            }
+                            className="w-full px-3 py-2 bg-gradient-to-r from-white to-gray-50 border-2 border-gray-200 rounded-lg text-xs font-medium text-gray-700 appearance-none cursor-pointer transition-all duration-200 hover:border-blue-400 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1 focus:border-blue-500 disabled:bg-gray-50 disabled:text-gray-500 disabled:cursor-not-allowed group-hover:bg-blue-50"
+                          >
+                            <option value="">
+                              {claim.assignedTo ? "Change" : "Assign"}
+                            </option>
+                            {assignableUsers.map((manager) => {
+                              const userType = manager.type || manager.role;
+                              const typeLabel =
+                                userType === "superadmin"
+                                  ? "Super Admin"
+                                  : userType === "admin"
+                                    ? "Admin"
+                                    : userType === "manager" ||
+                                        manager.role === "manager"
+                                      ? "Manager"
+                                      : "User";
+                              return (
+                                <option
+                                  key={manager._id}
+                                  value={manager._id}
+                                  className="bg-white"
+                                >
+                                  {typeLabel} - {manager.firstName}
+                                </option>
+                              );
+                            })}
+                          </select>
+                          {/* Enhanced Dropdown Icon */}
+                          <svg
+                            className="absolute right-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-600 pointer-events-none transition-transform duration-200 group-hover:scale-110"
+                            fill="none"
+                            stroke="currentColor"
+                            viewBox="0 0 24 24"
+                          >
+                            <path
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              strokeWidth={2}
+                              d="M19 14l-7 7m0 0l-7-7m7 7V3"
+                            />
+                          </svg>
                         </div>
+                        {/* Show assigned user badge with enhanced styling */}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
                         <div className="flex items-center gap-2">

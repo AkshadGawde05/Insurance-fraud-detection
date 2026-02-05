@@ -18,7 +18,11 @@ console.log("Claim Routes Loaded");
 
 router.route("/").post(protect, createClaim).get(protect, getClaims);
 
-router.route("/:id").get(protect, getClaimById).put(protect, updateClaim);
+router
+  .route("/:id")
+  .get(protect, getClaimById)
+  .put(protect, updateClaim)
+  .patch(protect, updateClaim);
 
 router.route("/:id/status").put(protect, updateClaimStatus);
 

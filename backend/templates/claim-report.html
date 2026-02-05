@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Motor (Final) Survey Report</title>
+    <style>
+        @page {
+            size: A4;
+            margin: 15mm;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            font-size: 11px;
+            color: #000;
+            line-height: 1.4;
+            background: #fff;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #ffd700 0%, #ffed4e 50%, #ffd700 100%);
+            padding: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border: 1px solid #ccc;
+            margin-bottom: 10px;
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .logo {
+            width: 60px;
+            height: 60px;
+        }
+
+        .company-info {
+            flex: 1;
+        }
+
+        .company-name {
+            font-size: 11px;
+            font-weight: bold;
+            color: #000;
+            text-transform: uppercase;
+        }
+
+        .company-subtitle {
+            font-size: 9px;
+            color: #000;
+            margin-top: 2px;
+        }
+
+        .header-right img {
+            width: 50px;
+            height: auto;
+        }
+
+        .title {
+            text-align: center;
+            font-size: 14px;
+            font-weight: bold;
+            margin: 10px 0;
+            text-decoration: underline;
+        }
+
+        .subtitle {
+            text-align: center;
+            font-size: 10px;
+            margin-bottom: 15px;
+        }
+
+        .claim-info {
+            margin-bottom: 15px;
+        }
+
+        .claim-info div {
+            margin-bottom: 3px;
+        }
+
+        .claim-info strong {
+            font-weight: bold;
+        }
+
+        .section {
+            margin-bottom: 15px;
+        }
+
+        .section-title {
+            background-color: #e0e0e0;
+            padding: 5px 10px;
+            font-weight: bold;
+            font-size: 11px;
+            border: 1px solid #999;
+            margin-bottom: 5px;
+        }
+
+        .section-content {
+            padding: 5px 10px;
+            border: 1px solid #ccc;
+            border-top: none;
+        }
+
+        .field {
+            margin-bottom: 3px;
+            line-height: 1.6;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 10px 0;
+            font-size: 10px;
+        }
+
+        table th {
+            background-color: #e0e0e0;
+            padding: 5px;
+            text-align: left;
+            border: 1px solid #999;
+            font-weight: bold;
+            font-size: 10px;
+        }
+
+        table td {
+            padding: 5px;
+            border: 1px solid #ccc;
+        }
+
+        .summary-table {
+            width: 100%;
+            margin: 10px 0;
+        }
+
+        .summary-table td {
+            padding: 5px;
+            border: 1px solid #ccc;
+        }
+
+        .summary-table .label {
+            font-weight: bold;
+            background-color: #f0f0f0;
+            width: 50%;
+        }
+
+        .summary-total {
+            font-weight: bold;
+            background-color: #e0e0e0;
+        }
+
+        .remarks {
+            margin-top: 15px;
+        }
+
+        .remarks ol {
+            margin-left: 20px;
+            margin-top: 8px;
+        }
+
+        .remarks li {
+            margin-bottom: 5px;
+            line-height: 1.5;
+        }
+
+        .footer {
+            text-align: center;
+            font-size: 9px;
+            font-weight: bold;
+            margin-top: 30px;
+            padding-top: 10px;
+            border-top: 1px solid #ccc;
+        }
+
+        .footer-address {
+            font-size: 8px;
+            margin-top: 3px;
+        }
+
+        @media print {
+            body {
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+
+            .no-print {
+                display: none;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <!-- Header -->
+    <div class="header">
+        <div class="header-left">
+            <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='45' fill='%234A90E2'/%3E%3Cpath d='M30 50 L45 65 L70 35' stroke='white' stroke-width='8' fill='none'/%3E%3C/svg%3E"
+                alt="Logo" class="logo">
+            <div class="company-info">
+                <div class="company-name">{{companyName}}</div>
+                <div class="company-subtitle">{{companySubtitle}}</div>
+            </div>
+        </div>
+        <div class="header-right">
+            <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23FF6B6B'/%3E%3Ctext x='50' y='55' text-anchor='middle' fill='white' font-size='30' font-weight='bold'%3ESAS%3C/text%3E%3C/svg%3E"
+                alt="SAS">
+        </div>
+    </div>
+
+    <!-- Title -->
+    <div class="title">Motor (Final) Survey Report</div>
+    <div class="subtitle">
+        This report is issued without prejudice, in respect of cause, nature and extent of loss / damage and subject to
+        the terms and conditions of the insurance policy & insurer admitting liability.
+    </div>
+
+    <!-- Claim Info -->
+    <div class="claim-info">
+        <div><strong>Claim No.:</strong> {{claimNo}}</div>
+        <div><strong>Date:</strong> {{reportDate}}</div>
+    </div>
+
+    <!-- Surveyor Details -->
+    <div class="section">
+        <div class="section-title">Surveyor Details</div>
+        <div class="section-content">
+            <div class="field">(a) Professional fee (at Estimate of) Rs.: {{surveyorFees.professional}}</div>
+            <div class="field">(b) Reinspection Charges: {{surveyorFees.reinspection}}</div>
+            <div class="field">(c) Date of Visit: {{surveyorDetails.dateOfVisit}}</div>
+            <div class="field">Parking Charges (Final + Re-inspection): {{surveyorFees.parking}}</div>
+            <div class="field">Conveyance Charges - Final: Rs. {{surveyorFees.conveyanceFinal}}</div>
+            <div class="field">Conveyance Charges - Re-inspection: {{surveyorFees.conveyanceReinspection}}</div>
+            <div class="field">Rate per km: Rs. {{surveyorFees.ratePerKm}}</div>
+            <div class="field">Number of Photos: {{surveyorDetails.numberOfPhotos}}</div>
+            <div class="field">Rate per Photograph: Rs. {{surveyorFees.ratePerPhoto}}</div>
+            <div class="field">FPI Tax: {{taxes.fpi}}</div>
+            <div class="field">Add CGST @ 9%: Rs. {{taxes.cgst}}</div>
+            <div class="field">Add SGST @ 9%: Rs. {{taxes.sgst}}</div>
+            <div class="field">Add IGST @ 18%: Rs. {{taxes.igst}}</div>
+            <div class="field"><strong>NET TOTAL: Rs. {{netTotal}}</strong></div>
+            <div class="field"><strong>Rs. {{netTotalWords}}</strong></div>
+        </div>
+    </div>
+
+    <!-- Bank Details -->
+    <div class="section">
+        <div class="section-title">BANK & OTHER DETAILS (Ahmedabad)</div>
+        <div class="section-content">
+            <div class="field">BANK NAME: {{bankDetails.name}}</div>
+            <div class="field">BRANCH NAME: {{bankDetails.branch}}</div>
+            <div class="field">BRANCH ADDRESS: {{bankDetails.address}}</div>
+            <div class="field">BANK A/C NUMBER: {{bankDetails.accountNumber}}</div>
+            <div class="field">IFSC CODE: {{bankDetails.ifscCode}}</div>
+            <div class="field">PAN No.: {{bankDetails.panNumber}}</div>
+            <div class="field">ID No.: {{bankDetails.idNumber}}</div>
+            <div class="field">GSTIN / URC: {{bankDetails.gstin}}</div>
+        </div>
+    </div>
+
+    <!-- Insurance Details -->
+    <div class="section">
+        <div class="section-title">Insurance Details</div>
+        <div class="section-content">
+            <div class="field">Policy No.: {{insuranceDetails.policyNo}}</div>
+            <div class="field">Insured IDV: Value: {{insuranceDetails.insuredIdvValue}}</div>
+            <div class="field">Period: {{insuranceDetails.period}}</div>
+            <div class="field">Insured Name: {{insuranceDetails.insuredName}}</div>
+            <div class="field">Insured Address: {{insuranceDetails.insuredAddress}}</div>
+            <div class="field">Insurer Office Address: {{insuranceDetails.insurerOfficeAddress}}</div>
+            <div class="field">Insured Phone: {{insuranceDetails.insuredPhone}}</div>
+        </div>
+    </div>
+
+    <!-- Vehicle Particulars -->
+    <div class="section">
+        <div class="section-title">Vehicle Particulars</div>
+        <div class="section-content">
+            <div class="field">(i) Owner Name.: {{vehicleParticulars.ownerName}}</div>
+            <div class="field">(ii) Registered No.: {{vehicleParticulars.registeredNo}}</div>
+            <div class="field">(iii) Date of Registration: {{vehicleParticulars.dateOfRegistration}}</div>
+            <div class="field">(v) Chassis No.: {{vehicleParticulars.chassisNo}}</div>
+            <div class="field">(v) Engine No.: {{vehicleParticulars.engineNo}}</div>
+            <div class="field">(vi) Make / Model: {{vehicleParticulars.makeModel}}</div>
+            <div class="field">(vii) Body Type: {{vehicleParticulars.bodyType}}</div>
+            <div class="field">(viii) Vehicle Category: {{vehicleParticulars.vehicleCategory}}</div>
+            <div class="field">(ix) Fitness Upto: {{vehicleParticulars.fitnessUpto}}</div>
+        </div>
+    </div>
+
+    <!-- Driver Particulars -->
+    <div class="section">
+        <div class="section-title">Driver Particulars</div>
+        <div class="section-content">
+            <div class="field">(i) Name of Driver: {{driverParticulars.name}}</div>
+            <div class="field">(ii) License No.: {{driverParticulars.licenseNo}}</div>
+            <div class="field">(iii) Date of Issue: {{driverParticulars.dateOfIssue}}</div>
+            <div class="field">(iv) Valid up to: {{driverParticulars.validUpTo}}</div>
+            <div class="field">(v) License Type: {{driverParticulars.licenseType}}</div>
+        </div>
+    </div>
+
+    <!-- Accident Particulars -->
+    <div class="section">
+        <div class="section-title">Accident Particulars</div>
+        <div class="section-content">
+            <div class="field">(i) Date & Time of Accident: {{accidentParticulars.dateTime}}</div>
+            <div class="field">(ii) Place of Accident: {{accidentParticulars.place}}</div>
+            <div class="field">(iii) Place of Survey:</div>
+        </div>
+    </div>
+
+    <!-- Cause of Accident -->
+    <div class="section">
+        <div class="section-title">Cause of Accident</div>
+        <div class="section-content">
+            <div class="field">{{causeOfAccident}}</div>
+        </div>
+    </div>
+
+    <!-- Estimate Damage Report -->
+    <div class="section">
+        <div class="section-title">Estimate Damage Report</div>
+        <table>
+            <thead>
+                <tr>
+                    <th>Part</th>
+                    <th>Material</th>
+                    <th>Est Cost</th>
+                    <th>Assess Cost</th>
+                    <th>Tax</th>
+                    <th>Tax Amt</th>
+                    <th>Total Amt</th>
+                    <th>Rate of Dep</th>
+                    <th>Dep Amt</th>
+                    <th>Final Amt</th>
+                </tr>
+            </thead>
+            <tbody>
+                {{#each damageReport}}
+                <tr>
+                    <td>{{this.part}}</td>
+                    <td>{{this.material}}</td>
+                    <td>{{this.estCost}}</td>
+                    <td>{{this.assessCost}}</td>
+                    <td>{{this.tax}}</td>
+                    <td>{{this.taxAmt}}</td>
+                    <td>{{this.totalAmt}}</td>
+                    <td>{{this.rateOfDep}}</td>
+                    <td>{{this.depAmt}}</td>
+                    <td>{{this.finalAmt}}</td>
+                </tr>
+                {{/each}}
+                <tr class="summary-total">
+                    <td colspan="2"><strong>Total</strong></td>
+                    <td><strong>{{damageTotal.estCost}}</strong></td>
+                    <td><strong>{{damageTotal.assessCost}}</strong></td>
+                    <td></td>
+                    <td><strong>{{damageTotal.taxAmt}}</strong></td>
+                    <td><strong>{{damageTotal.totalAmt}}</strong></td>
+                    <td></td>
+                    <td><strong>{{damageTotal.depAmt}}</strong></td>
+                    <td><strong>{{damageTotal.finalAmt}}</strong></td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Estimate Labour Report -->
+    <div class="section">
+        <div class="section-title">Estimate Labour Report</div>
+        <table>
+            <thead>
+                <tr>
+                    <th>Desc.</th>
+                    <th>Estimate Cost</th>
+                    <th>Assessed Cost</th>
+                    <th>Tax</th>
+                    <th>Tax Amount</th>
+                    <th>Total Amount</th>
+                    <th>Rate of Dep.</th>
+                    <th>Dep Amt</th>
+                    <th>Final Amount</th>
+                </tr>
+            </thead>
+            <tbody>
+                {{#each labourReport}}
+                <tr>
+                    <td>{{this.description}}</td>
+                    <td>{{this.estimateCost}}</td>
+                    <td>{{this.assessedCost}}</td>
+                    <td>{{this.tax}}</td>
+                    <td>{{this.taxAmount}}</td>
+                    <td>{{this.totalAmount}}</td>
+                    <td>{{this.rateOfDep}}</td>
+                    <td>{{this.depAmt}}</td>
+                    <td>{{this.finalAmount}}</td>
+                </tr>
+                {{/each}}
+                <tr class="summary-total">
+                    <td><strong>Total</strong></td>
+                    <td><strong>{{labourTotal.estimateCost}}</strong></td>
+                    <td><strong>{{labourTotal.assessedCost}}</strong></td>
+                    <td></td>
+                    <td><strong>{{labourTotal.taxAmount}}</strong></td>
+                    <td><strong>{{labourTotal.totalAmount}}</strong></td>
+                    <td></td>
+                    <td><strong>{{labourTotal.depAmt}}</strong></td>
+                    <td><strong>{{labourTotal.finalAmount}}</strong></td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Summary -->
+    <div class="section">
+        <div class="section-title">Summary</div>
+        <table class="summary-table">
+            <tr>
+                <td class="label">Estimate :-</td>
+                <td class="label">Assessed For :-</td>
+            </tr>
+            <tr>
+                <td>Total Labour Charges: <strong>{{summary.estimate.totalLabour}}</strong></td>
+                <td>Total Labour Charges: <strong>{{summary.assessed.totalLabour}}</strong></td>
+            </tr>
+            <tr>
+                <td>Total Cost of Parts: <strong>{{summary.estimate.totalParts}}</strong></td>
+                <td>Total Spare Parts: <strong>{{summary.assessed.totalSpareParts}}</strong></td>
+            </tr>
+            <tr>
+                <td></td>
+                <td>Less Excess [.]: <strong>{{summary.assessed.lessExcess}}</strong></td>
+            </tr>
+            <tr class="summary-total">
+                <td>Total: <strong>{{summary.estimate.total}}</strong></td>
+                <td>Total: <strong>{{summary.assessed.total}}</strong></td>
+            </tr>
+        </table>
+    </div>
+
+    <!-- Remarks -->
+    <div class="section remarks">
+        <div class="section-title">Remarks</div>
+        <div class="section-content">
+            <ol>
+                {{#each remarks}}
+                <li>{{this}}</li>
+                {{/each}}
+            </ol>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <div class="footer">
+        SAFETY FIRST INSURANCE SURVEYOR & LOSS ASSESSOR PRIVATE LIMITED
+        <div class="footer-address">
+            408, GEETANJALI TOWER,, NEAR GVK LINES METRO STATION, INNER RING, JAIPUR – 302020.
+        </div>
+    </div>
+</body>
+
+</html>

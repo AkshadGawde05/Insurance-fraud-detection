@@ -93,16 +93,78 @@ export default function ClaimDetailPage({ params }) {
 
       // Map claim data to form fields
       const surveyorData = data.surveyorAssessment || {};
+      const fees = surveyorData.fees || {};
+      const taxes = surveyorData.taxes || {};
+      const bankDetails = surveyorData.bankDetails || {};
+      const policyDetails = surveyorData.policyDetails || {};
       const drivingLicense = surveyorData.drivingLicense || {};
 
       setFormData({
         ...formData,
-        policyNumber: data.insurance?.insuranceId || "",
-        insuredName: data.insurance?.insuredPerson || "",
-        mobileNumber: data.customer?.phone || "",
+
+        // Fee Bill - Fees
+        professionalFee: fees.professional || "",
+        dateOfVisits: surveyorData.dateOfVisits || "",
+        conveyanceChargesFinal: fees.conveyanceChargesFinal || "",
+        conveyanceChargesReinspection: fees.conveyanceChargesReinspection || "",
+        haltingCharges: fees.halting || "",
+        reinspectionCharges: fees.reinspection || "",
+        totalDistanceFinal: fees.totalDistanceFinal || "",
+        ratePerKmFinal: fees.ratePerKmFinal || "",
+        totalDistanceReinspection: fees.totalDistanceReinspection || "",
+        ratePerKmReinspection: fees.ratePerKmReinspection || "",
+        numberOfPhotos: fees.numberOfPhotos || "",
+        ratePerPhotograph: fees.ratePerPhotograph || "",
+        tollTax: fees.tollTax || "",
+        totalAmount: fees.totalAmount || "",
+
+        // Fee Bill - GST
+        gstType: surveyorData.gstType?.toLowerCase() || "igst",
+        cgst: taxes.cgst || "",
+        sgst: taxes.sgst || "",
+        igst: taxes.igst || "",
+        netTotalAmount: surveyorData.netTotalAmount || "",
+
+        // Fee Bill - Bank Details
+        bankName: bankDetails.bankName || "",
+        branchName: bankDetails.branchName || "",
+        branchAddress: bankDetails.branchAddress || "",
+        accountNumber: bankDetails.accountNumber || "",
+        ifscCode: bankDetails.ifscCode || "",
+        micrCode: bankDetails.micrCode || "",
+        idNumber: bankDetails.idNo || "",
+        gstin: bankDetails.gstin || "",
+
+        // Policy Details
+        policyType: policyDetails.policyType || "",
+        policyNumber:
+          policyDetails.policyNumber || data.insurance?.insuranceId || "",
+        insuredName:
+          policyDetails.nameOfInsured || data.insurance?.insuredPerson || "",
+        insuredDeclaredValue: policyDetails.insuredDeclaredValue || "",
+        issuingOfficeCode: policyDetails.issuingOfficeAddressCode || "",
+        businessOccupation: policyDetails.businessOccupation || "",
+        mobileNumber: policyDetails.mobileNo || data.customer?.phone || "",
+        vehicleNumber:
+          policyDetails.vehicleNo || drivingLicense.vehicleNumber || "",
+        engineNumber: policyDetails.engineNo || "",
+        chassisNumber: policyDetails.chassisNo || "",
+        make: policyDetails.make || "",
+        model: policyDetails.model || "",
+        yearOfManufacture: policyDetails.yearOfManufacture || "",
+        cubicCapacity: policyDetails.cubicCapacity || "",
+        seatingCapacity: policyDetails.seatingCapacity || "",
+        insuranceStartDate: policyDetails.insuranceStartDate || "",
+        insuranceExpiryDate: policyDetails.insuranceExpiryDate || "",
+        previousPolicyNumber: policyDetails.previousPolicyNumber || "",
+        zeroDepreciation: policyDetails.zeroDept ? "yes" : "no",
+        noClaimBonus: policyDetails.noClaimBonus || "",
+        nilDepreciation: policyDetails.nilDepreciation ? "yes" : "no",
+        additionalTowingCharges: policyDetails.additionalTowingCharges || "",
+        addressOfInsured: policyDetails.addressOfInsured || "",
+        issuingOfficeAddress: policyDetails.issuingOfficeAddress || "",
 
         // Vehicle/Driving License Details
-        vehicleNumber: drivingLicense.vehicleNumber || "",
         licenseNumber: drivingLicense.licenseNumber || "",
         licenseHolderName: drivingLicense.nameOfLicenseHolder || "",
         dateOfBirth: drivingLicense.dateOfBirth || "",
@@ -1650,8 +1712,263 @@ export default function ClaimDetailPage({ params }) {
           )}
 
           {activeTab === "final-report" && (
-            <div className="text-center py-12 text-gray-500">
-              Final Report section - Coming soon
+            <div className="bg-white rounded-lg shadow-md p-6">
+              <h2 className="text-xl font-semibold mb-6">Final Report</h2>
+
+              {claim?.finalReport?.reportFile ? (
+                <div className="space-y-6">
+                  {/* Report Info */}
+                  <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                    <div className="flex items-start gap-3">
+                      <svg
+                        className="w-6 h-6 text-blue-600 mt-1"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2}
+                          d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+                        />
+                      </svg>
+                      <div className="flex-1">
+                        <h3 className="font-semibold text-blue-900 mb-1">
+                          Report Generated Successfully
+                        </h3>
+                        <p className="text-sm text-blue-700">
+                          Generated on:{" "}
+                          {new Date(
+                            claim.finalReport.reportDate,
+                          ).toLocaleString("en-IN", {
+                            dateStyle: "medium",
+                            timeStyle: "short",
+                          })}
+                        </p>
+                        <p className="text-sm text-blue-700 mt-1">
+                          Status:{" "}
+                          <span className="font-medium capitalize">
+                            {claim.finalReport.reportStatus}
+                          </span>
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Action Buttons */}
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <button
+                      onClick={() => {
+                        // Build the correct URL - api.defaults.baseURL already includes /api
+                        const previewUrl = api.defaults.baseURL
+                          ? `${api.defaults.baseURL}/reports/preview/${claim.claimId}`
+                          : `http://localhost:5000/api/reports/preview/${claim.claimId}`;
+                        window.open(previewUrl, "_blank");
+                      }}
+                      className="flex items-center justify-center gap-2 px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+                    >
+                      <svg
+                        className="w-5 h-5"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2}
+                          d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
+                        />
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2}
+                          d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"
+                        />
+                      </svg>
+                      Preview Report
+                    </button>
+
+                    <button
+                      onClick={async () => {
+                        try {
+                          const downloadUrl = api.defaults.baseURL
+                            ? `${api.defaults.baseURL}/reports/download/${claim.claimId}`
+                            : `http://localhost:5000/api/reports/download/${claim.claimId}`;
+                          const response = await fetch(downloadUrl);
+                          const blob = await response.blob();
+                          const url = window.URL.createObjectURL(blob);
+                          const a = document.createElement("a");
+                          a.href = url;
+                          a.download = `Claim_Report_${claim.claimId}.pdf`;
+                          document.body.appendChild(a);
+                          a.click();
+                          window.URL.revokeObjectURL(url);
+                          document.body.removeChild(a);
+                        } catch (error) {
+                          console.error("Download failed:", error);
+                          alert("Failed to download report");
+                        }
+                      }}
+                      className="flex items-center justify-center gap-2 px-6 py-3 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors"
+                    >
+                      <svg
+                        className="w-5 h-5"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2}
+                          d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"
+                        />
+                      </svg>
+                      Download PDF
+                    </button>
+
+                    <button
+                      onClick={() => {
+                        const printUrl = api.defaults.baseURL
+                          ? `${api.defaults.baseURL}/reports/preview/${claim.claimId}`
+                          : `http://localhost:5000/api/reports/preview/${claim.claimId}`;
+                        const printWindow = window.open(printUrl, "_blank");
+                        if (printWindow) {
+                          printWindow.onload = () => printWindow.print();
+                        }
+                      }}
+                      className="flex items-center justify-center gap-2 px-6 py-3 bg-gray-600 text-white rounded-lg hover:bg-gray-700 transition-colors"
+                    >
+                      <svg
+                        className="w-5 h-5"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2}
+                          d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"
+                        />
+                      </svg>
+                      Print Report
+                    </button>
+                  </div>
+
+                  {/* Regenerate Section */}
+                  <div className="border-t pt-6 mt-6">
+                    <h3 className="text-lg font-medium mb-3">
+                      Regenerate Report
+                    </h3>
+                    <p className="text-sm text-gray-600 mb-4">
+                      Generate a new report with the latest claim data. This
+                      will update the existing report.
+                    </p>
+                    <button
+                      onClick={async () => {
+                        if (
+                          !confirm(
+                            "Are you sure you want to regenerate the report? This will replace the existing report.",
+                          )
+                        ) {
+                          return;
+                        }
+                        try {
+                          const response = await api.post(
+                            `/reports/generate/${claim.claimId}`,
+                          );
+                          alert("Report regenerated successfully!");
+                          fetchClaimDetails(); // Refresh claim data
+                        } catch (error) {
+                          console.error("Regeneration failed:", error);
+                          alert("Failed to regenerate report");
+                        }
+                      }}
+                      className="flex items-center gap-2 px-6 py-2 bg-orange-600 text-white rounded-lg hover:bg-orange-700 transition-colors"
+                    >
+                      <svg
+                        className="w-5 h-5"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2}
+                          d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
+                        />
+                      </svg>
+                      Regenerate Report
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div className="text-center py-12">
+                  <svg
+                    className="w-16 h-16 mx-auto text-gray-400 mb-4"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+                    />
+                  </svg>
+                  <h3 className="text-lg font-medium text-gray-900 mb-2">
+                    No Report Generated Yet
+                  </h3>
+                  <p className="text-gray-600 mb-6">
+                    Generate a comprehensive claim report with all assessment
+                    details.
+                  </p>
+                  <button
+                    onClick={async () => {
+                      if (!confirm("Generate final report for this claim?")) {
+                        return;
+                      }
+                      try {
+                        setLoading(true);
+                        const response = await api.post(
+                          `/reports/generate/${claim.claimId}`,
+                        );
+                        alert("Report generated successfully!");
+                        fetchClaimDetails(); // Refresh claim data
+                      } catch (error) {
+                        console.error("Generation failed:", error);
+                        alert(
+                          "Failed to generate report. Please ensure all required data is filled.",
+                        );
+                      } finally {
+                        setLoading(false);
+                      }
+                    }}
+                    disabled={loading}
+                    className="inline-flex items-center gap-2 px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    <svg
+                      className="w-5 h-5"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M12 6v6m0 0v6m0-6h6m-6 0H6"
+                      />
+                    </svg>
+                    {loading ? "Generating..." : "Generate Report"}
+                  </button>
+                </div>
+              )}
             </div>
           )}
         </div>

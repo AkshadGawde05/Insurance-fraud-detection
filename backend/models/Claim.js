@@ -94,6 +94,12 @@ const claimSchema = mongoose.Schema(
       default: "claim_intimated",
       index: true,
     },
+    assignedTo: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      default: null,
+      index: true,
+    },
     documents: [
       {
         type: { type: String, required: true }, // AADHAAR, RC, DL, POLICY

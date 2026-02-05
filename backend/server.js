@@ -13,6 +13,7 @@ const insuranceRoutes = require("./routes/insuranceRoutes");
 const transactionRoutes = require("./routes/transactionRoutes");
 const templateRoutes = require("./routes/templateRoutes");
 const roleRoutes = require("./routes/roleRoutes");
+const reportRoutes = require("./routes/reportRoutes");
 const path = require("path");
 
 // Load env vars
@@ -38,6 +39,7 @@ app.use("/api/insurances", insuranceRoutes);
 app.use("/api/transactions", transactionRoutes);
 app.use("/api/templates", templateRoutes);
 app.use("/api/roles", roleRoutes);
+app.use("/api/reports", reportRoutes);
 
 // Make uploads folder static
 app.use("/uploads", express.static(path.join(__dirname, "/uploads")));
